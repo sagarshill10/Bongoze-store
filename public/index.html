@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BONGOZE STORE | সব ডিজিটাল প্রোডাক্ট — ইবুক, কোর্স, টেমপ্লেট, সফটওয়্যার</title>
+<meta name="description" content="BONGOZE STORE — ইবুক, অনলাইন কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার ও বান্ডল: সব ডিজিটাল প্রোডাক্ট এক ঠিকানায়, ইনস্ট্যান্ট ডেলিভারিসহ।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Baloo+Da+2:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ================= STOREFRONT ================= -->
+<div id="storeView">
+  <div class="topbar"><div class="wrap"><div class="marquee-track" id="marqueeTrack"></div></div></div>
+
+  <header class="sticky-head">
+    <div class="wrap storebar-in">
+      <a class="logo" href="#/" id="logoLink">
+        <span class="logo-mark" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span>
+        <span><b id="brandName">BONGOZE <em>STORE</em></b><small>ডিজিটাল প্রোডাক্ট শপ · বাংলাদেশ</small></span>
+      </a>
+      <form class="search" id="searchForm" role="search">
+        <input id="searchInput" type="search" placeholder="প্রোডাক্ট খুঁজুন — ইবুক, কোর্স, টেমপ্লেট..." aria-label="প্রোডাক্ট খুঁজুন">
+        <button type="submit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>খুঁজুন</span></button>
+      </form>
+      <div class="head-actions">
+        <a class="hotline" id="hotlineLink" href="tel:"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><small>হটলাইন (৯টা–১০টা)</small><b id="hotlineNum"></b></span></a>
+        <button class="hlink" id="trackBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h13v9H1zM14 11h4l3 3v3h-7z"/><circle cx="6" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/></svg><span class="hlink-t">Track Order</span></button>
+        <button class="hlink" id="loginBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="hlink-t" id="loginBtnTxt">Login / Sign Up</span></button>
+        <button class="icon-btn" id="wishBtn" type="button" aria-label="পছন্দের তালিকা"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l8.8-8.8 1-1a5.5 5.5 0 0 0-1-7.8z"/></svg><span class="hlink-t">পছন্দ</span><span class="wish-count" id="wishCount">০</span></button>
+        <button class="icon-btn" id="cartBtn" type="button" aria-label="কার্ট"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 2-1.6L21.5 7H6"/></svg><span class="hlink-t">কার্ট</span><span class="cart-count" id="cartCount">০</span></button>
+      </div>
+    </div>
+    <nav class="mainnav"><div class="wrap mainnav-in">
+      <div class="catnav" id="catNav"></div>
+      <a class="nav-offer" href="#/products" id="navOffer"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>আজকের অফার</a>
+    </div></nav>
+  </header>
+
+  <main class="wrap" id="storeMain">
+    <div class="slider" id="heroSlider" hidden>
+      <div class="slides" id="slidesTrack"></div>
+      <button class="slider-arrow prev" id="slidePrev" type="button" aria-label="আগের ব্যানার"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="slider-arrow next" id="slideNext" type="button" aria-label="পরের ব্যানার"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="slider-dots" id="slideDots"></div>
+    </div>
+    <div class="hero-default" id="heroDefault" hidden>
+      <h2 id="heroDefaultTitle">BONGOZE STORE</h2>
+      <p id="heroDefaultTag"></p>
+      <a class="btn btn-cta" href="#products">প্রোডাক্ট দেখুন</a>
+    </div>
+
+    <div class="trust">
+      <div class="trust-item"><span class="trust-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></span><span class="trust-txt"><b>ইনস্ট্যান্ট ডেলিভারি</b><span class="trust-sub">পেমেন্টের ১ মিনিটেই ইমেইলে</span></span></div>
+      <div class="trust-item"><span class="trust-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="M9 11.5l2 2 4-4.5"/></svg></span><span class="trust-txt"><b>১০০% নিরাপদ পেমেন্ট</b><span class="trust-sub">বিকাশ · নগদ · রকেট</span></span></div>
+      <div class="trust-item"><span class="trust-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.3L3 8"/><path d="M3 3v5h5"/></svg></span><span class="trust-txt"><b>৭ দিনের রিফান্ড গ্যারান্টি</b><span class="trust-sub">প্রোডাক্টে সমস্যা হলে টাকা ফেরত</span></span></div>
+      <div class="trust-item"><span class="trust-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="trust-txt"><b>লাইভ সাপোর্ট</b><span class="trust-sub">সকাল ৯টা — রাত ১০টা, প্রতিদিন</span></span></div>
+    </div>
+
+    <section id="categories">
+      <div class="sec-head"><div><h2>ক্যাটাগরি অনুযায়ী কিনুন</h2><p>শুধু ইবুক নয় — কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার আর বান্ডল। যেকোনো কার্ডে চাপ দিলেই নিচে শুধু ওই ক্যাটাগরির প্রোডাক্ট আসবে।</p></div></div>
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <section id="products">
+      <div class="sec-head"><div><h2 id="productsTitle">সব প্রোডাক্ট</h2><p>ইবুক, কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার ও বান্ডল — সব এক ঠিকানায়।</p></div></div>
+      <div class="toolbar">
+        <label for="sortSel">সাজান:</label>
+        <select id="sortSel">
+          <option value="popular">সবচেয়ে জনপ্রিয়</option>
+          <option value="rating">রেটিং (বেশি → কম)</option>
+          <option value="priceAsc">দাম (কম → বেশি)</option>
+          <option value="priceDesc">দাম (বেশি → কম)</option>
+          <option value="discount">সবচেয়ে বেশি ছাড়</option>
+        </select>
+        <span class="result-count" id="resultCount"></span>
+        <div class="seg">
+          <button id="viewGrid" type="button" class="active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>গ্রিড</button>
+          <button id="viewList" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>লিস্ট</button>
+        </div>
+      </div>
+      <div class="books" id="bookGrid"></div>
+    </section>
+
+    <section id="bundles" hidden>
+      <div class="sec-head"><div><h2>বান্ডল প্যাক — একসঙ্গে কিনলেই বড় ছাড়</h2><p>আলাদা আলাদা কিনতে যা লাগত, বান্ডলে তার অর্ধেকেরও কম — BONGOZE STORE-এর সবচেয়ে জনপ্রিয় অফার।</p></div></div>
+      <div class="bundles" id="bundleGrid"></div>
+    </section>
+
+    <section id="how">
+      <div class="sec-head"><div><h2>কীভাবে কিনবেন — মাত্র ৩ ধাপে</h2><p>প্রোডাক্ট যেটাই হোক — ইবুক, কোর্স, টেমপ্লেট বা সফটওয়্যার — কেনার প্রসেস একই রকম সহজ।</p></div></div>
+      <div class="steps">
+        <div class="step"><span class="n">১</span><h3>প্রোডাক্ট বেছে কার্টে নিন</h3><p>ক্যাটাগরি বা সার্চ দিয়ে খুঁজুন। কভারে চাপ দিয়ে বিবরণ দেখে পছন্দ হলে কার্টে যোগ করুন, অথবা সরাসরি "অর্ডার করুন" চাপুন — একসঙ্গে যত খুশি প্রোডাক্ট নেওয়া যায়।</p></div>
+        <div class="step"><span class="n">২</span><h3>পেমেন্ট করুন</h3><p>বাংলাদেশের ক্রেতার জন্য সব জনপ্রিয় মাধ্যমই আছে — মোবাইল ব্যাংকিং, যেটা সুবিধা।</p><div class="pay-chips"><span class="pay bkash">bKash</span><span class="pay nagad">নগদ</span><span class="pay rocket">রকেট</span></div></div>
+        <div class="step"><span class="n">৩</span><h3>সঙ্গে সঙ্গে ডেলিভারি</h3><p>পেমেন্ট কনফার্ম হলেই — ইবুক ও টেমপ্লেটে ডাউনলোড লিংক, কোর্সে অ্যাকাউন্ট অ্যাক্সেস, সফটওয়্যারে লাইসেন্স কি। সবই ১ মিনিটের মধ্যে।</p></div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="sec-head"><div><h2>সাধারণ জিজ্ঞাসা</h2><p>কেনাকাটা, পেমেন্ট আর ডেলিভারি নিয়ে ক্রেতাদের সবচেয়ে বেশি করা প্রশ্নের উত্তর।</p></div></div>
+      <div class="faq-list" id="faqList">
+        <div class="faq-item"><button class="faq-q" type="button">পেমেন্টের পর প্রোডাক্ট কীভাবে পাব?<span class="faq-ic">+</span></button><div class="faq-a"><p>পেমেন্ট কনফার্ম হওয়ার সঙ্গে সঙ্গেই (সাধারণত ১ মিনিটের মধ্যে) আপনার ইমেইল ও অ্যাকাউন্টে ডেলিভারি পৌঁছে যাবে — ইবুক ও টেমপ্লেটে ডাউনলোড লিংক, কোর্সে অ্যাকাউন্ট অ্যাক্সেস, আর সফটওয়্যারে লাইসেন্স কি। কোনো ডেলিভারি চার্জ নেই।</p></div></div>
+        <div class="faq-item"><button class="faq-q" type="button">কোন কোন মাধ্যমে পেমেন্ট করা যাবে?<span class="faq-ic">+</span></button><div class="faq-a"><p>বিকাশ, নগদ ও রকেট — তিনটি মোবাইল ব্যাংকিং মাধ্যমেই পেমেন্ট করা যাবে।</p></div></div>
+        <div class="faq-item"><button class="faq-q" type="button">কোর্স কিনলে কতদিন অ্যাক্সেস থাকবে?<span class="faq-ic">+</span></button><div class="faq-a"><p>সব কোর্সেই লাইফটাইম অ্যাক্সেস — একবার কিনলেই যেকোনো সময়, যেকোনো ডিভাইস থেকে দেখতে পারবেন। কোর্সে নতুন লেসন যোগ হলে তাও ফ্রি পেয়ে যাবেন।</p></div></div>
+        <div class="faq-item"><button class="faq-q" type="button">সফটওয়্যারের লাইসেন্স কি কীভাবে পাব?<span class="faq-ic">+</span></button><div class="faq-a"><p>পেমেন্টের পর লাইসেন্স কি আপনার ইমেইলে পাঠিয়ে দেওয়া হবে, সঙ্গে থাকবে ধাপে ধাপে অ্যাক্টিভেশন গাইড। কোনো সমস্যা হলে আমাদের সাপোর্ট টিম সাহায্য করবে।</p></div></div>
+        <div class="faq-item"><button class="faq-q" type="button">প্রোডাক্টে সমস্যা হলে রিফান্ড পাব?<span class="faq-ic">+</span></button><div class="faq-a"><p>হ্যাঁ। ডাউনলোড লিংক কাজ না করলে, ফাইল নষ্ট থাকলে বা বর্ণনার সঙ্গে প্রোডাক্ট না মিললে ৭ দিনের মধ্যে জানালেই সম্পূর্ণ টাকা ফেরত দেওয়া হবে — একই পেমেন্ট মাধ্যমে।</p></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap cols">
+      <div>
+        <div class="foot-brand"><span class="logo-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span><b id="footBrand">BONGOZE <em>STORE</em></b></div>
+        <p id="footAbout">BONGOZE STORE — ইবুক, অনলাইন কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার ও বান্ডল: সব ডিজিটাল প্রোডাক্ট এক ঠিকানায়, ইনস্ট্যান্ট ডেলিভারিসহ।</p>
+        <div class="foot-pay"><span>bKash</span><span>নগদ</span><span>রকেট</span></div>
+      </div>
+      <div><b>ক্যাটাগরি</b><a href="#/" data-cat-link="ebook">ইবুক</a><a href="#/" data-cat-link="course">অনলাইন কোর্স</a><a href="#/" data-cat-link="template">টেমপ্লেট</a><a href="#/" data-cat-link="preset">প্রিসেট ও LUTs</a><a href="#/" data-cat-link="software">সফটওয়্যার ও টুলস</a></div>
+      <div><b>কাস্টমার সার্ভিস</b><a href="#how">কীভাবে কিনবেন</a><a href="#/checkout">পেমেন্ট মাধ্যম</a><a href="#faq">সাধারণ জিজ্ঞাসা</a><a href="#bundles">বান্ডল অফার</a><a href="#products">সব প্রোডাক্ট</a></div>
+      <div><b>যোগাযোগ</b><a id="footHotline" href="tel:"></a><a id="footEmail" href="mailto:"></a><a href="#/">সকাল ৯টা — রাত ১০টা, প্রতিদিন</a><a href="#/">ঢাকা, বাংলাদেশ</a></div>
+    </div>
+    <div class="wrap foot-bottom"><span id="footCopy">© ২০২৬ BONGOZE STORE — সর্বস্বত্ব সংরক্ষিত।</span></div>
+  </footer>
+</div>
+
+<!-- ================= PAGE VIEW (profile / cart / wishlist / details / checkout / track) ================= -->
+<div class="page-view" id="pageView">
+  <div class="page-head"><div class="wrap page-head-in">
+    <button class="back-btn" id="pageBack" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>স্টোরে ফিরুন</button>
+    <h2 id="pageTitle">পেজ</h2>
+  </div></div>
+  <div class="wrap page-body" id="pageBody"></div>
+</div>
+
+<!-- ================= AUTH MODAL ================= -->
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card form-card">
+    <button class="x-btn" id="closeAuth" type="button" aria-label="বন্ধ করুন"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    <h3 id="authTitle">লগইন করুন</h3>
+    <p class="f-sub">অর্ডার করতে ও নিজের অর্ডার, কার্ট আর পছন্দের তালিকা দেখতে অ্যাকাউন্টে লগইন করুন।</p>
+    <div class="auth-tabs">
+      <button id="tabLogin" type="button" class="active">লগইন</button>
+      <button id="tabSignup" type="button">সাইন আপ</button>
+    </div>
+    <div class="auth-err" id="loginErr"></div>
+    <form id="loginForm" novalidate>
+      <div class="form-grid">
+        <div class="fld full"><label for="lfId">ইমেইল অথবা মোবাইল নম্বর</label><input id="lfId" type="text" autocomplete="username" placeholder="ইমেইল বা 01XXXXXXXXX"></div>
+        <div class="fld full"><label for="lfPass">পাসওয়ার্ড</label><input id="lfPass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-cta" type="submit">লগইন করুন</button></div>
+    </form>
+    <div class="auth-err" id="signupErr"></div>
+    <form id="signupForm" novalidate hidden>
+      <div class="form-grid">
+        <div class="fld full"><label for="sfName">আপনার নাম *</label><input id="sfName" type="text" autocomplete="name" placeholder="আপনার নাম"></div>
+        <div class="fld"><label for="sfPhone">মোবাইল নম্বর *</label><input id="sfPhone" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX"><span class="hint">বাংলাদেশি নম্বর — ১১ ডিজিট, 013–019 দিয়ে শুরু</span></div>
+        <div class="fld"><label for="sfEmail">ইমেইল *</label><input id="sfEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+        <div class="fld full"><label for="sfPass">পাসওয়ার্ড *</label><input id="sfPass" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৬ অক্ষর"><span class="hint">কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন</span></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-cta" type="submit">অ্যাকাউন্ট খুলুন</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= CONFIRM MODAL ================= -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-width:440px">
+    <h3>নিশ্চিত করুন</h3>
+    <p class="f-sub" id="confirmMsg"></p>
+    <div class="form-actions">
+      <button class="btn btn-del" id="confirmYes" type="button">হ্যাঁ, করুন</button>
+      <button class="btn btn-line" id="confirmNo" type="button">বাতিল</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CART DRAWER ================= -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="cartDrawer" aria-label="কার্ট">
+  <header><h3>আপনার কার্ট</h3><button class="x-btn" id="closeCart" type="button" aria-label="বন্ধ করুন"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></header>
+  <div id="cartMain">
+    <div class="cart-items" id="cartItems"></div>
+    <div class="foot">
+      <div class="total-row"><span>মোট প্রোডাক্ট</span><b id="cartQty">০টি</b></div>
+      <div class="total-row"><span>ছাড়ে সাশ্রয়</span><b id="cartSave">৳০</b></div>
+      <div class="total-row grand"><span>সর্বমোট</span><b id="cartTotal">৳০</b></div>
+      <div class="pay-select" id="paySelect" role="group" aria-label="পেমেন্ট মাধ্যম">
+        <button type="button" data-method="bkash" class="sel-bkash">bKash</button>
+        <button type="button" data-method="nagad">নগদ</button>
+        <button type="button" data-method="rocket">রকেট</button>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn" type="button">অর্ডার করুন</button>
+      <p class="hint" style="text-align:center;margin:10px 0 0">পেমেন্টের পর ডাউনলোড লিংক / অ্যাক্সেস / লাইসেন্স কি আপনার ইমেইলে পৌঁছে যাবে।</p>
+    </div>
+  </div>
+  <div class="success-box" id="successBox">
+    <span class="tick"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+    <h3>অর্ডার সম্পন্ন!</h3>
+    <p>অর্ডার নম্বর: <b id="successOrderId"></b></p>
+    <p>পেমেন্ট যাচাই হলেই আপনার ইমেইল ও অ্যাকাউন্টে ডাউনলোড লিংক, কোর্স অ্যাক্সেস বা লাইসেন্স কি পৌঁছে যাবে।</p>
+    <button class="btn btn-cta" id="againBtn" type="button">আরও প্রোডাক্ট দেখুন</button>
+  </div>
+</aside>
+
+<!-- ================= FLOATING BUTTONS ================= -->
+<div class="float-btns">
+  <a class="fb-wa" id="fbWa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp-এ মেসেজ করুন" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-1.924-.72-.7-.27-1.386-.6-1.94-1.033-.63-.49-1.18-1.09-1.55-1.81-.36-.7-.5-1.46-.4-2.19.09-.67.42-1.28.9-1.73.44-.41 1.02-.64 1.62-.64h.03c.2 0 .4.07.56.2.14.12.32.37.4.62.08.25.28.86.3.93.03.07.05.15.02.25-.03.1-.1.2-.19.3-.09.1-.18.2-.24.28-.06.08-.13.16-.06.3.07.14.3.5.64.81.44.4.81.53 1.03.6.14.04.22.03.3-.03.08-.06.36-.42.46-.56.1-.14.2-.12.34-.07.14.05.89.42 1.04.5.15.08.25.12.29.19.04.07.04.4-.1.74-.14.34-.66.64-1.01.72-.33.08-.66.04-.9-.04-.2-.07-.46-.18-.66-.26zM12.05 21.785h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 9.88 9.89c0 5.45-4.44 9.88-9.89 9.88zm8.42-18.3A11.82 11.82 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.47-8.41z"/></svg></a>
+  <a class="fb-call" id="fbCall" href="tel:" aria-label="কল করুন" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+  <button class="fb-top" id="topBtn" type="button" aria-label="উপরে যান"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ================= ADMIN ================= -->
+<div id="adminView" hidden></div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

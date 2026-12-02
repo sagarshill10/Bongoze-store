@@ -1,0 +1,99 @@
+-- BONGOZE STORE schema (SQLite / libSQL). Idempotent.
+-- Single source of truth: API_CONTRACT.md
+
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY,
+  site_name TEXT NOT NULL DEFAULT 'BONGOZE STORE',
+  tagline TEXT NOT NULL DEFAULT '',
+  hotline TEXT NOT NULL DEFAULT '',
+  support_email TEXT NOT NULL DEFAULT '',
+  whatsapp TEXT NOT NULL DEFAULT '',
+  pay_bkash TEXT NOT NULL DEFAULT '',
+  pay_nagad TEXT NOT NULL DEFAULT '',
+  pay_rocket TEXT NOT NULL DEFAULT '',
+  pay_note TEXT NOT NULL DEFAULT '',
+  marquee TEXT NOT NULL DEFAULT '[]',
+  tracking TEXT NOT NULL DEFAULT '{}'
+);
+INSERT OR IGNORE INTO settings (id) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  pass_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL UNIQUE,
+  pass_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  role TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  email TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  creator TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL,
+  price INTEGER NOT NULL,
+  old_price INTEGER NOT NULL DEFAULT 0,
+  stock INTEGER NOT NULL DEFAULT -1,
+  cover TEXT NOT NULL DEFAULT '',
+  chips TEXT NOT NULL DEFAULT '[]',
+  format TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  sample_url TEXT NOT NULL DEFAULT '',
+  sample_name TEXT NOT NULL DEFAULT '',
+  rating REAL NOT NULL DEFAULT 0,
+  sold INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS banners (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tag TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  sub TEXT NOT NULL DEFAULT '',
+  price INTEGER,
+  old_price INTEGER,
+  bg_image TEXT NOT NULL DEFAULT '',
+  btn_text TEXT NOT NULL DEFAULT '',
+  btn_link TEXT NOT NULL DEFAULT '',
+  btn2_text TEXT NOT NULL DEFAULT '',
+  btn2_link TEXT NOT NULL DEFAULT '',
+  cards TEXT NOT NULL DEFAULT '[]',
+  product_id INTEGER,
+  sort INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_no TEXT UNIQUE,
+  customer_id INTEGER,
+  customer_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
+  items TEXT NOT NULL DEFAULT '[]',
+  total INTEGER NOT NULL,
+  method TEXT NOT NULL,
+  sender_number TEXT NOT NULL,
+  trx_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'পেন্ডিং',
+  created_at TEXT NOT NULL
+);

@@ -1,0 +1,40 @@
+import { ensureSchema, all, get } from '../lib/db.js';
+import { json, mapProduct } from '../lib/util.js';
+
+export default async function handler(req, res) {
+  try {
+    if (req.method !== 'GET') {
+      return json(res, 405, { ok: false, error: 'পদ্ধতি অনুমোদিত নয়' });
+    }
+    await ensureSchema();
+    const id = Number(req.query?.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return json(res, 404, { ok: false, error: 'প্রোডাক্ট পাওয়া যায়নি' });
+    }
+    const row = await get(
+      'SELECT * FROM products WHERE id = ? AND active = 1',
+      [id],
+    );
+    if (!row) {
+      return json(res, 404, { ok: false, error: 'প্রোডাক্ট পাওয়া যায়নি' });
+    }
+    const related = await all(
+      'SELECT * FROM products WHERE category = ? AND id != ? AND active = 1 ORDER BY sort ASC, id ASC LIMIT 4',
+      [row.category, id],
+    );
+    return json(res, 200, {
+      ok: true,
+      product: mapProduct(row),
+      related: related.map((p) => mapProduct(p)),
+    });
+  } catch (e) {
+    if (e && typeof e.status === 'number' && e.error) {
+      return json(res, e.status, { ok: false, error: e.error });
+    }
+    console.error(e);
+    return json(res, 500, {
+      ok: false,
+      error: 'সার্ভার সমস্যা হয়েছে, পরে আবার চেষ্টা করুন',
+    });
+  }
+}
