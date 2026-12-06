@@ -7,9 +7,35 @@ import {
   resolveSession,
   getBearer,
   parseJson,
+  couponDiscount,
 } from '../lib/util.js';
 
 const METHODS = ['bkash', 'nagad', 'rocket'];
+
+// Delivery links are attached to order items ONLY when the order status is
+// 'ডেলিভারি সম্পন্ন' — and only on the buyer's own order (mine/track).
+// The links come from the product's delivery_url (link only, admin-set).
+async function attachDelivery(order) {
+  if (!order || order.status !== 'ডেলিভারি সম্পন্ন') return order;
+  const items = parseJson(order.items, []);
+  if (!items.length) return order;
+  const ids = [...new Set(items.map((i) => i.id).filter(Number.isInteger))];
+  if (!ids.length) return order;
+  const placeholders = ids.map(() => '?').join(',');
+  const rows = await all(
+    `SELECT id, delivery_url, delivery_note FROM products WHERE id IN (${placeholders})`,
+    ids,
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  order.items = items.map((i) => {
+    const p = byId.get(i.id);
+    if (p && p.delivery_url) {
+      return { ...i, deliveryUrl: p.delivery_url, deliveryNote: p.delivery_note || '' };
+    }
+    return i;
+  });
+  return order;
+}
 
 // Runs fn(executor) inside a write transaction when the client supports it,
 // otherwise runs the statements sequentially on the plain client.
@@ -46,6 +72,45 @@ export default async function handler(req, res) {
     const body = await readBody(req);
     req.body = body;
     const action = body.action;
+
+    if (action === 'validateCoupon') {
+      const code =
+        typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+      const itemsIn = Array.isArray(body.items) ? body.items : [];
+      if (!code) {
+        return json(res, 400, { ok: false, error: 'কুপন কোড দিন' });
+      }
+      if (!itemsIn.length) {
+        return json(res, 400, { ok: false, error: 'কোনো প্রোডাক্ট নেই' });
+      }
+      let subtotal = 0;
+      for (const item of itemsIn) {
+        if (!item || !Number.isInteger(item.id) || !Number.isInteger(item.qty) || item.qty < 1) {
+          return json(res, 400, { ok: false, error: 'সঠিক প্রোডাক্ট দিন' });
+        }
+        const product = await get('SELECT * FROM products WHERE id = ?', [item.id]);
+        if (!product || product.active !== 1) {
+          return json(res, 400, { ok: false, error: 'প্রোডাক্টটি এখন উপলব্ধ নয়' });
+        }
+        subtotal += product.price * item.qty;
+      }
+      const coupon = await get('SELECT * FROM coupons WHERE code = ?', [code]);
+      if (!coupon) {
+        return json(res, 400, { ok: false, error: 'কুপন কোডটি সঠিক নয়' });
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const checked = couponDiscount(coupon, subtotal, today);
+      if (!checked.ok) {
+        return json(res, 400, { ok: false, error: checked.error });
+      }
+      return json(res, 200, {
+        ok: true,
+        coupon: { code: coupon.code, type: coupon.type, value: coupon.value },
+        subtotal,
+        discount: checked.discount,
+        total: subtotal - checked.discount,
+      });
+    }
 
     if (action === 'place') {
       const itemsIn = Array.isArray(body.items) ? body.items : [];
@@ -130,10 +195,35 @@ export default async function handler(req, res) {
         total += product.price * qty;
       }
 
+      // Coupon: validated server-side again here — the checkout preview is
+      // display-only, the discount that counts is the one computed here.
+      const subtotal = total;
+      let discount = 0;
+      let couponCode = '';
+      const couponIn =
+        typeof body.couponCode === 'string'
+          ? body.couponCode.trim().toUpperCase()
+          : '';
+      let couponRow = null;
+      if (couponIn) {
+        couponRow = await get('SELECT * FROM coupons WHERE code = ?', [couponIn]);
+        if (!couponRow) {
+          return json(res, 400, { ok: false, error: 'কুপন কোডটি সঠিক নয়' });
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const checked = couponDiscount(couponRow, subtotal, today);
+        if (!checked.ok) {
+          return json(res, 400, { ok: false, error: checked.error });
+        }
+        discount = checked.discount;
+        couponCode = couponRow.code;
+        total = subtotal - discount;
+      }
+
       const order = await runTx(db, async (tx) => {
         const inserted = await exec(
           tx,
-          'INSERT INTO orders (order_no, customer_id, customer_name, phone, email, items, total, method, sender_number, trx_id, status, created_at) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO orders (order_no, customer_id, customer_name, phone, email, items, total, coupon_code, discount, method, sender_number, trx_id, status, created_at) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             customer ? customer.id : null,
             name,
@@ -141,6 +231,8 @@ export default async function handler(req, res) {
             email,
             JSON.stringify(orderItems),
             total,
+            couponCode,
+            discount,
             method,
             senderNumber,
             trxId,
@@ -154,6 +246,11 @@ export default async function handler(req, res) {
           orderNo,
           id,
         ]);
+        if (couponRow) {
+          await exec(tx, 'UPDATE coupons SET used_count = used_count + 1 WHERE id = ?', [
+            couponRow.id,
+          ]);
+        }
         for (const item of orderItems) {
           await exec(
             tx,
@@ -161,7 +258,7 @@ export default async function handler(req, res) {
             [item.qty, item.qty, item.id],
           );
         }
-        return { orderNo, total, status: 'পেন্ডিং' };
+        return { orderNo, total, discount, couponCode, status: 'পেন্ডিং' };
       });
 
       return json(res, 200, { ok: true, order });
@@ -177,18 +274,23 @@ export default async function handler(req, res) {
         'SELECT * FROM orders WHERE customer_id = ? ORDER BY id DESC',
         [session.userId],
       );
-      return json(res, 200, {
-        ok: true,
-        orders: rows.map((o) => ({
-          orderNo: o.order_no,
-          total: o.total,
-          method: o.method,
-          trxId: o.trx_id,
-          status: o.status,
-          items: parseJson(o.items, []),
-          createdAt: o.created_at,
-        })),
-      });
+      const orders = [];
+      for (const o of rows) {
+        orders.push(
+          await attachDelivery({
+            orderNo: o.order_no,
+            total: o.total,
+            discount: o.discount ?? 0,
+            couponCode: o.coupon_code ?? '',
+            method: o.method,
+            trxId: o.trx_id,
+            status: o.status,
+            items: parseJson(o.items, []),
+            createdAt: o.created_at,
+          }),
+        );
+      }
+      return json(res, 200, { ok: true, orders });
     }
 
     if (action === 'track') {
@@ -206,13 +308,18 @@ export default async function handler(req, res) {
       }
       return json(res, 200, {
         ok: true,
-        order: {
+        order: await attachDelivery({
           orderNo: order.order_no,
+          customerName: order.customer_name,
           total: order.total,
+          discount: order.discount ?? 0,
+          couponCode: order.coupon_code ?? '',
+          method: order.method,
+          trxId: order.trx_id,
           status: order.status,
           items: parseJson(order.items, []),
           createdAt: order.created_at,
-        },
+        }),
       });
     }
 

@@ -37,7 +37,10 @@ npm run migrate
 ```
 
 You should see `OK`. This creates `settings`, `admins`, `customers`,
-`sessions`, `products`, `banners`, `orders` — all empty.
+`sessions`, `products`, `banners`, `coupons`, `orders`, `reviews` — all empty.
+Columns added later (`faq`, `delivery_url`, `delivery_note`) are added
+automatically to an existing live database by `ensureSchema()`, so a redeploy
+upgrades Joy's Turso DB without any manual step.
 
 > The schema is idempotent (`CREATE TABLE IF NOT EXISTS`), so running migrate
 > again is safe. The same schema also auto-runs on the server's first request,
@@ -66,6 +69,8 @@ Option B — GitHub import (recommended for a real shop):
 |---|---|
 | `DATABASE_URL` | `libsql://bongoze-store-<org>.turso.io` |
 | `TURSO_AUTH_TOKEN` | the token from step 1 |
+| `GEMINI_API_KEY` | *(optional — chatbot only)* free Gemini key from Google AI Studio (see [AI Chatbot](#ai-chatbot) below) |
+| `GEMINI_MODEL` | *(optional)* model name, default `gemini-2.0-flash` |
 
 Set them for **Production** (and Preview if you use preview deploys), then
 **redeploy** so the functions pick them up.
@@ -95,6 +100,35 @@ sample link). Discount % is computed automatically from current vs old price.
 The top scrolling marquee (offers, hotline hours) is editable in
 **সাইট সেটিংস**, along with tracking IDs.
 
+**Logo & favicon:** also in **সাইট সেটিংস** — paste a logo image link and a
+favicon image link (links only, no uploads). The logo replaces the bag icon
+in the header and footer; an empty favicon field falls back to the logo link.
+
+**Coupons:** admin panel → **কুপন** — create a code (e.g. `WELCOME10`),
+choose % or flat ৳ discount, optional minimum order, use limit and expiry
+date. Customers apply the code at checkout; the discount is checked on the
+server, subtracted from the amount they send, and recorded on the order.
+
+**FAQ:** admin panel → **সাইট সেটিংস** → "সাধারণ জিজ্ঞাসা" — one
+`প্রশ্ন || উত্তর` per line. The storefront FAQ section renders from these;
+leaving it empty shows the default 5 questions.
+
+**Digital delivery:** in the product form, add a **ডেলিভারি লিংক**
+(download link, link only) and an optional **ডেলিভারি নোট**. The link is
+never shown on the storefront — it appears on the buyer's own order
+(Profile → "আমার অর্ডার", or the Track Order page) only after the admin
+marks that order **ডেলিভারি সম্পন্ন**.
+
+**Reviews:** logged-in customers can leave a 1–5 star review + comment on a
+product's details page (one review per customer per product; re-submitting
+updates it). The product's rating is the real average of its reviews,
+recomputed server-side. The list starts empty — no fake reviews ever.
+Admins can delete a review from the admin panel → **রিভিউ**.
+
+**Order receipt:** on Profile → "আমার অর্ডার" and on the Track Order page,
+each order has a **রসিদ দেখুন** button — a printable receipt (items,
+subtotal, coupon discount, total, payment method, TrxID, status).
+
 ### 7. Domain (optional)
 
 Vercel gives a free `*.vercel.app` link. To use your own domain
@@ -119,7 +153,40 @@ Useful scripts:
 | `npm run dev` | Dev server (static `public/` + `/api/*` functions) on http://localhost:3000 |
 | `npm run migrate` | Run `db/schema.sql` against `DATABASE_URL` |
 | `npm run build` | Syntax-check every JS file (`node --check`) |
-| `npm test` | End-to-end API test on a throwaway temp DB (24 checks) |
+| `npm test` | End-to-end API test on a throwaway temp DB (61 checks) |
+
+## AI Chatbot
+
+A floating chat button (bottom-right of the storefront, orange, Bangla UI)
+opens an AI helper that answers **only about BONGOZE STORE** — product
+prices, which products exist, how to buy, how manual payment works, coupons,
+digital delivery, store info. Anything outside the store gets a polite Bangla
+refusal that steers back to the store. It never invents products, prices,
+discounts, order statuses or contact details; if the store has no answer, it
+says so plainly. Quick-suggestion chips, a typing indicator, and the
+conversation is kept in memory only — nothing is logged to the database.
+
+How it answers, in order:
+
+1. **Live AI (Gemini)** — when the `GEMINI_API_KEY` env var is set, the
+   serverless function `api/chat.js` calls Google's Gemini API
+   (`gemini-2.0-flash` by default, override with `GEMINI_MODEL`) with a strict
+   store-only instruction plus the LIVE store context loaded from Turso on
+   every request (settings, active products, active coupons, banners, payment
+   numbers). The key stays server-side only — it is never sent to the browser.
+2. **Offline fallback** — when no key is set (or Gemini fails), the same
+   endpoint answers from the live store context with server-side keyword
+   matching. The chatbot always works, with or without a key.
+
+**Free key:** get one at [Google AI Studio](https://aistudio.google.com)
+(sign in with a Google account → **Get API key** → **Create API key**), then
+add it in Vercel as the `GEMINI_API_KEY` environment variable and redeploy.
+No key in the code, ever.
+
+Security: max 20 messages/minute per IP, message capped at 1000 characters,
+history capped at 10 turns, no conversation logging, and the response only
+ever contains public storefront data. Order status is never checked in chat —
+visitors use the Track Order page (order no + phone).
 
 ## Why Turso
 
@@ -164,10 +231,12 @@ public/
   app.js          SPA: routing, slider, cart/wishlist, auth, checkout, admin
 api/
   storefront.js   GET public settings + banners + products
-  product.js      GET one product + related
+  product.js      GET one product + related + reviews
   auth.js         POST signup / login / session / logout
-  orders.js       POST place / mine / track
-  admin.js        POST status / setup / login / data / CRUD / settings
+  orders.js       POST place / mine / track (+ validateCoupon)
+  admin.js        POST status / setup / login / data / CRUD / settings / reviews
+  chat.js         POST AI chatbot (Gemini when GEMINI_API_KEY is set, else offline fallback)
+  reviews.js      POST list / submit product reviews
 lib/
   db.js           @libsql/client singleton + ensureSchema()
   util.js         validation, bcrypt, sessions, response helpers
@@ -177,7 +246,7 @@ scripts/
   dev.mjs         Local dev server
   migrate.mjs     Run schema.sql against DATABASE_URL
   check.mjs       node --check on every JS file
-  test.mjs        End-to-end API test (24 checks, throwaway DB)
+  test.mjs        End-to-end API test (61 checks, throwaway DB)
 API_CONTRACT.md   The exact frontend ↔ backend contract
 vercel.json       Serverless function config
 .env.example      Env var shape (no real values)
@@ -188,10 +257,12 @@ vercel.json       Serverless function config
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/storefront` | Public settings, active banners, active products |
-| `GET /api/product?id=N` | One product + related |
+| `GET /api/product?id=N` | One product + related + reviews |
 | `POST /api/auth` | `signup` / `login` / `session` / `logout` |
 | `POST /api/orders` | `place` / `mine` / `track` |
-| `POST /api/admin` | `status` / `setup` / `login` / `data` / product+ banner CRUD / settings / payment / order status / email+password change |
+| `POST /api/admin` | `status` / `setup` / `login` / `data` / product+ banner CRUD / settings / payment / order status / email+password change / reviews |
+| `POST /api/chat` | AI chatbot (Gemini when key set, offline fallback otherwise) |
+| `POST /api/reviews` | `list` / `submit` product reviews |
 
 Full request/response shapes: [`API_CONTRACT.md`](API_CONTRACT.md).
 
@@ -199,6 +270,8 @@ Full request/response shapes: [`API_CONTRACT.md`](API_CONTRACT.md).
 
 - No online payment gateway — payment is manual bKash/Nagad/Rocket
   send-money with a TrxID, confirmed by the admin (as specified).
-- No email sending — delivery details are shown to the customer after the
-  admin confirms the order; add an email provider later if needed.
+- No email sending — after the admin marks an order delivered, the
+  per-product delivery/download link appears in the buyer's account
+  (Profile → "আমার অর্ডার" and the Track Order page); add an email provider
+  later if needed.
 - No file uploads — all images are links, by design (saves hosting).

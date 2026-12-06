@@ -30,6 +30,15 @@ const CATS = [
   { id: 'bundle', bn: 'বান্ডল প্যাক', desc: 'একসঙ্গে কিনলেই বড় ছাড়' },
 ];
 const CAT_BN = Object.fromEntries(CATS.map(c => [c.id, c.bn]));
+/* Default FAQ (same as server-side DEFAULT_FAQ) — used only if the
+   storefront API has not loaded settings yet. */
+const DEFAULT_FAQ = [
+  { q: 'পেমেন্টের পর প্রোডাক্ট কীভাবে পাব?', a: 'অর্ডার করার সময় যে মাধ্যমে পেমেন্ট করেছেন, সেই নম্বরে টাকা পাঠিয়ে TrxID দিলে অর্ডারটি জমা হয়। অ্যাডমিন পেমেন্ট যাচাই করে অর্ডারটি "ডেলিভারি সম্পন্ন" করলেই আপনার অ্যাকাউন্টের "আমার অর্ডার" পেজে ডাউনলোড লিংক পেয়ে যাবেন — ইবুক ও টেমপ্লেটে ডাউনলোড লিংক, কোর্সে অ্যাকাউন্ট অ্যাক্সেস, আর সফটওয়্যারে লাইসেন্স কি। কোনো ডেলিভারি চার্জ নেই।' },
+  { q: 'কোন কোন মাধ্যমে পেমেন্ট করা যাবে?', a: 'বিকাশ, নগদ ও রকেট — তিনটি মোবাইল ব্যাংকিং মাধ্যমেই সেন্ড মানি করে পেমেন্ট করা যাবে।' },
+  { q: 'কোর্স কিনলে কতদিন অ্যাক্সেস থাকবে?', a: 'সব কোর্সেই লাইফটাইম অ্যাক্সেস — একবার কিনলেই যেকোনো সময়, যেকোনো ডিভাইস থেকে দেখতে পারবেন। কোর্সে নতুন লেসন যোগ হলে তাও ফ্রি পেয়ে যাবেন।' },
+  { q: 'সফটওয়্যারের লাইসেন্স কি কীভাবে পাব?', a: 'পেমেন্ট যাচাই হলে লাইসেন্স কি আপনার অ্যাকাউন্টের অর্ডার পেজে ডেলিভারি লিংক হিসেবে দেওয়া হবে, সঙ্গে থাকবে ধাপে ধাপে অ্যাক্টিভেশন গাইড। কোনো সমস্যা হলে আমাদের সাপোর্ট টিম সাহায্য করবে।' },
+  { q: 'প্রোডাক্টে সমস্যা হলে রিফান্ড পাব?', a: 'হ্যাঁ। ডাউনলোড লিংক কাজ না করলে, ফাইল নষ্ট থাকলে বা বর্ণনার সঙ্গে প্রোডাক্ট না মিললে ৭ দিনের মধ্যে জানালেই সম্পূর্ণ টাকা ফেরত দেওয়া হবে — একই পেমেন্ট মাধ্যমে।' },
+];
 const CAT_ICON = {
   ebook: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   course: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
@@ -43,9 +52,16 @@ function icon(name, cls) {
 }
 const HEART = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l8.8-8.8 1-1a5.5 5.5 0 0 0-1-7.8z"/></svg>';
 const STAR = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+function starsRow(rating) {
+  let out = '';
+  for (let i = 1; i <= 5; i++) {
+    out += '<span style="color:' + (i <= Math.round(rating || 0) ? 'var(--star)' : '#D8C9BB') + '">' + STAR + '</span>';
+  }
+  return '<span class="stars" style="display:inline-flex;gap:1px;vertical-align:middle">' + out + '</span>';
+}
 
 /* ---------- state ---------- */
-let settings = { siteName: 'BONGOZE STORE', tagline: '', hotline: '', supportEmail: '', whatsapp: '', pay: { bkash: '', nagad: '', rocket: '', note: '' }, marquee: [], tracking: { gaId: '', fbPixelId: '' } };
+let settings = { siteName: 'BONGOZE STORE', tagline: '', hotline: '', supportEmail: '', whatsapp: '', logoUrl: '', faviconUrl: '', pay: { bkash: '', nagad: '', rocket: '', note: '' }, marquee: [], tracking: { gaId: '', fbPixelId: '' } };
 let banners = [];
 let products = [];
 let user = null; // {id,name?,phone?,email, role}
@@ -57,9 +73,17 @@ let heroIdx = 0;
 let heroTimer = null;
 let drawerMethod = 'bkash';
 let checkoutMethod = 'bkash';
+let appliedCoupon = null; // {code, discount, total} — set only by server validation
 let adminData = null;
 let adminSec = 'dashboard';
 let trackingInjected = { ga: false, fb: false };
+const LOGO_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.2 13.2a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+function logoMarkHtml(url) {
+  return url ? '<img src="' + esc(url) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:11px;display:block">' : LOGO_SVG;
+}
+function effectiveTotal() {
+  return Math.max(0, cartTotals().total - (appliedCoupon ? appliedCoupon.discount : 0));
+}
 
 /* ---------- localStorage (only the 4 allowed keys) ---------- */
 const store = {
@@ -134,8 +158,19 @@ function applySettings() {
   const parts = name.split(/\s+/);
   $('#brandName').innerHTML = esc(parts.slice(0, -1).join(' ') || name) + (parts.length > 1 ? ' <em>' + esc(parts[parts.length - 1]) + '</em>' : '');
   $('#footBrand').innerHTML = esc(parts.slice(0, -1).join(' ') || name) + (parts.length > 1 ? ' <em>' + esc(parts[parts.length - 1]) + '</em>' : '');
+  // Logo + favicon from settings (link only, no uploads). Empty = default bag icon.
+  const headMark = document.querySelector('#logoLink .logo-mark');
+  if (headMark) headMark.innerHTML = logoMarkHtml(settings.logoUrl || '');
+  const footMark = document.querySelector('.foot-brand .logo-mark');
+  if (footMark) footMark.innerHTML = logoMarkHtml(settings.logoUrl || '');
+  const favHref = settings.faviconUrl || settings.logoUrl || '';
+  let fav = document.querySelector('link[rel="icon"]');
+  if (favHref) {
+    if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
+    fav.href = favHref;
+  } else if (fav) { fav.remove(); }
   $('#footCopy').textContent = '© ' + bn(new Date().getFullYear()) + ' ' + name + ' — সর্বস্বত্ব সংরক্ষিত।';
-  $('#footAbout').textContent = name + ' — ইবুক, অনলাইন কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার ও বান্ডল: সব ডিজিটাল প্রোডাক্ট এক ঠিকানায়, ইনস্ট্যান্ট ডেলিভারিসহ।';
+  $('#footAbout').textContent = name + ' — ইবুক, অনলাইন কোর্স, টেমপ্লেট, প্রিসেট, সফটওয়্যার ও বান্ডল: সব ডিজিটাল প্রোডাক্ট এক ঠিকানায়, নিরাপদ পেমেন্ট ও ডেলিভারিসহ।';
   $('#hotlineNum').textContent = settings.hotline || '';
   const hl = $('#hotlineLink');
   hl.href = settings.hotline ? 'tel:' + settings.hotline.replace(/[\s\-]/g, '') : 'tel:';
@@ -191,6 +226,7 @@ async function refreshStorefront() {
   banners = res.banners || [];
   products = res.products || [];
   applySettings();
+  renderFaq();
   renderNav();
   renderCats();
   renderHero();
@@ -198,6 +234,23 @@ async function refreshStorefront() {
   renderBundles();
   return true;
 }
+
+/* ---------- FAQ (from admin-editable settings; defaults above) ---------- */
+function renderFaq() {
+  const list = (settings.faq && settings.faq.length) ? settings.faq : DEFAULT_FAQ;
+  $('#faqList').innerHTML = list.map(f =>
+    '<div class="faq-item"><button class="faq-q" type="button">' + esc(f.q) + '<span class="faq-ic">+</span></button>' +
+    '<div class="faq-a"><p>' + esc(f.a) + '</p></div></div>'
+  ).join('');
+}
+$('#faqList').addEventListener('click', e => {
+  const q = e.target.closest('.faq-q');
+  if (!q) return;
+  const item = q.closest('.faq-item');
+  const wasOpen = item.classList.contains('open');
+  $$('#faqList .faq-item').forEach(i => { i.classList.remove('open'); $('.faq-a', i).style.maxHeight = null; });
+  if (!wasOpen) { item.classList.add('open'); const a = $('.faq-a', item); a.style.maxHeight = a.scrollHeight + 'px'; }
+});
 
 /* ---------- nav / categories ---------- */
 function renderNav() {
@@ -451,18 +504,71 @@ $('#searchForm').addEventListener('submit', e => {
   $('#products').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 $('#searchInput').addEventListener('input', e => { query = e.target.value.trim(); renderGrid(); });
-$$('#faqList .faq-q').forEach(q => q.addEventListener('click', () => {
-  const item = q.closest('.faq-item');
-  const wasOpen = item.classList.contains('open');
-  $$('#faqList .faq-item').forEach(i => { i.classList.remove('open'); $('.faq-a', i).style.maxHeight = null; });
-  if (!wasOpen) { item.classList.add('open'); const a = $('.faq-a', item); a.style.maxHeight = a.scrollHeight + 'px'; }
-}));
 $$('[data-cat-link]').forEach(a => a.addEventListener('click', () => {
   activeCat = a.dataset.catLink; renderNav(); renderCats(); renderGrid();
 }));
 $('#navOffer').addEventListener('click', e => { e.preventDefault(); activeCat = 'all'; query = ''; $('#searchInput').value = ''; renderNav(); renderCats(); renderGrid(); $('#products').scrollIntoView({ behavior: 'smooth' }); });
 $('#topBtn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 $('#pageBack').addEventListener('click', () => { location.hash = '#/'; });
+
+/* ---------- AI chatbot (floating widget) ---------- */
+/* Conversation lives in memory only — nothing is saved or logged. */
+const CHAT_CHIPS = ['কোন প্রোডাক্ট আছে?', 'কিভাবে কিনবো?', 'পেমেন্ট কিভাবে করবো?', 'কুপন আছে?'];
+let chatHistory = []; // [{role:'user'|'bot', text}] — sent with each request for context
+let chatOpened = false;
+let chatBusy = false;
+
+function chatAppend(role, text) {
+  const body = $('#chatBody');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.textContent = text;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+function openChat() {
+  $('#chatPanel').hidden = false;
+  if (!chatOpened) {
+    chatOpened = true;
+    chatAppend('bot', 'নমস্কার! আমি ' + (settings.siteName || 'BONGOZE STORE') + '-এর AI সহায়ক। প্রোডাক্ট, দাম, কিভাবে কিনবেন, পেমেন্ট বা কুপন নিয়ে যেকোনো প্রশ্ন করুন।');
+    $('#chatChips').innerHTML = CHAT_CHIPS.map(c => '<button type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    $$('#chatChips [data-chip]').forEach(b => b.addEventListener('click', () => sendChat(b.dataset.chip)));
+  }
+  $('#chatText').focus();
+}
+function closeChat() { $('#chatPanel').hidden = true; }
+async function sendChat(text) {
+  const msg = String(text || '').trim();
+  if (!msg || chatBusy) return;
+  if (msg.length > 1000) { toast('প্রশ্নটি অনেক বড় — ১০০০ অক্ষরের মধ্যে লিখুন'); return; }
+  openChat();
+  chatBusy = true;
+  $('#chatText').value = '';
+  chatAppend('user', msg);
+  const typing = document.createElement('div');
+  typing.className = 'chat-msg bot typing';
+  typing.innerHTML = '<i></i><i></i><i></i>';
+  $('#chatBody').appendChild(typing);
+  $('#chatBody').scrollTop = $('#chatBody').scrollHeight;
+  const res = await api('/api/chat', { method: 'POST', auth: false, body: { message: msg, history: chatHistory.slice(-10) } });
+  typing.remove();
+  chatBusy = false;
+  const reply = res.ok && res.reply
+    ? res.reply
+    : (res.error || 'দুঃখিত, এখন উত্তর দিতে পারছি না — একটু পরে আবার চেষ্টা করুন।');
+  chatAppend('bot', reply);
+  chatHistory.push({ role: 'user', text: msg }, { role: 'bot', text: reply });
+  if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+}
+$('#chatFab').addEventListener('click', () => {
+  if ($('#chatPanel').hidden) openChat(); else closeChat();
+});
+$('#chatClose').addEventListener('click', closeChat);
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  sendChat($('#chatText').value);
+});
 
 /* ---------- router ---------- */
 function showPage(title, html) {
@@ -505,6 +611,28 @@ async function renderDetailsPage(id) {
   const related = (res.related || []).map(r =>
     '<button type="button" class="rel-card" data-rel="' + r.id + '"><img src="' + esc(r.cover || '') + '" alt="' + esc(r.title) + '" loading="lazy"><span class="rc-body"><b>' + esc(r.title) + '</b><span>' + taka(r.price) + '</span></span></button>'
   ).join('');
+  /* Reviews — real customer reviews only; starts empty. */
+  const reviews = res.reviews || [];
+  const reviewCount = res.reviewCount || 0;
+  const reviewsHtml =
+    '<div class="review-sec"><div class="sec-head"><div><h2>কাস্টমার রিভিউ (' + bn(reviewCount) + ')</h2>' +
+    (p.rating > 0
+      ? '<p>গড় রেটিং: ' + bn(Number(p.rating).toFixed(1)) + ' / ৫</p>'
+      : '<p>এখনো কোনো রিভিউ নেই — প্রথম রিভিউটি আপনিই দিন।</p>') + '</div></div>' +
+    (reviews.length
+      ? '<div class="review-list">' + reviews.map(r =>
+          '<div class="review-item"><div class="rv-head"><b>' + esc(r.name) + '</b>' + starsRow(r.rating) + '<span>' + esc((r.createdAt || '').slice(0, 10)) + '</span></div>' +
+          (r.comment ? '<p>' + esc(r.comment) + '</p>' : '') + '</div>'
+        ).join('') + '</div>'
+      : '') +
+    (user && role() === 'customer'
+      ? '<div class="review-form"><h3>আপনার রিভিউ দিন</h3>' +
+        '<div class="review-stars" id="rvStars">' + [1, 2, 3, 4, 5].map(n => '<button type="button" data-star="' + n + '" aria-label="' + bn(n) + ' তারা">' + STAR + '</button>').join('') + '</div>' +
+        '<textarea id="rvComment" maxlength="500" placeholder="প্রোডাক্টটি কেমন লাগলো? (ঐচ্ছিক)"></textarea>' +
+        '<p class="co-err" id="rvErr"></p>' +
+        '<div class="form-actions"><button class="btn btn-cta" id="rvSubmit" type="button">রিভিউ জমা দিন</button></div></div>'
+      : '<p style="margin-top:14px"><button type="button" class="btn btn-line" id="rvLoginBtn">রিভিউ দিতে লগইন করুন</button></p>') +
+    '</div>';
   showPage(p.title,
     '<div class="detail-grid">' +
     '<div class="detail-cover"><img src="' + esc(p.cover || '') + '" alt="' + esc(p.title) + '">' + (d ? '<span class="disc">' + bn(d) + '% ছাড়</span>' : '') + '</div>' +
@@ -523,7 +651,8 @@ async function renderDetailsPage(id) {
     '</div>' +
     (p.sampleUrl ? '<div class="sample-box"><span class="sb-txt"><b>নমুনা দেখুন</b><span>' + esc(p.sampleName || 'ফ্রি নমুনা') + ' — কিনবার আগে একটু দেখে নিন</span></span><a class="btn btn-line" href="' + esc(p.sampleUrl) + '" target="_blank" rel="noopener">নমুনা ডাউনলোড</a></div>' : '') +
     '</div></div>' +
-    (related ? '<div class="sec-head" style="margin-top:36px"><div><h2>সম্পর্কিত প্রোডাক্ট</h2></div></div><div class="rel-grid">' + related + '</div>' : '')
+    (related ? '<div class="sec-head" style="margin-top:36px"><div><h2>সম্পর্কিত প্রোডাক্ট</h2></div></div><div class="rel-grid">' + related + '</div>' : '') +
+    reviewsHtml
   );
   $('#dtAdd').addEventListener('click', e => addToCart(p.id, e.currentTarget));
   $('#dtBuy').addEventListener('click', () => { addToCart(p.id, null); location.hash = '#/checkout'; });
@@ -532,6 +661,23 @@ async function renderDetailsPage(id) {
     e.currentTarget.textContent = wish[p.id] ? 'পছন্দ থেকে সরান' : 'পছন্দে যোগ করুন';
   });
   $$('#pageBody [data-rel]').forEach(el => el.addEventListener('click', () => { location.hash = '#/product/' + el.dataset.rel; }));
+  /* Review form bindings (only rendered for logged-in customers). */
+  let rvRating = 5;
+  const rvStars = $('#rvStars');
+  if (rvStars) {
+    const paint = () => $$('#rvStars [data-star]').forEach(b => b.classList.toggle('on', +b.dataset.star <= rvRating));
+    paint();
+    $$('#rvStars [data-star]').forEach(b => b.addEventListener('click', () => { rvRating = +b.dataset.star; paint(); }));
+    $('#rvSubmit').addEventListener('click', async () => {
+      const err = $('#rvErr');
+      const res2 = await api('/api/reviews', { method: 'POST', body: { action: 'submit', productId: p.id, rating: rvRating, comment: $('#rvComment').value.trim() } });
+      if (!res2.ok) { err.textContent = res2.error || 'রিভিউ জমা দেওয়া যায়নি'; return; }
+      toast('রিভিউ জমা হয়েছে — ধন্যবাদ!');
+      renderDetailsPage(p.id);
+    });
+  }
+  const rvLogin = $('#rvLoginBtn');
+  if (rvLogin) rvLogin.addEventListener('click', () => openAuth('login'));
 }
 
 /* ---------- cart page / drawer ---------- */
@@ -563,6 +709,7 @@ function bindQtyControls(root) {
   }));
 }
 function refreshCartViews() {
+  appliedCoupon = null; // cart changed — any applied coupon must be re-checked
   renderDrawer();
   if (location.hash === '#/cart') renderCartPage();
   if (location.hash === '#/checkout') renderCheckoutPage();
@@ -633,7 +780,7 @@ $('#wishBtn').addEventListener('click', () => { location.hash = '#/wishlist'; })
 const PAY_LABEL = { bkash: 'bKash', nagad: 'নগদ', rocket: 'রকেট' };
 function payNumberBox(method) {
   const num = (settings.pay || {})[method];
-  if (num) return '<div class="pay-info">এই নম্বরে <b>' + taka(cartTotals().total) + '</b> পাঠান: <span class="pay-num">' + esc(num) + '</span></div>';
+  if (num) return '<div class="pay-info">এই নম্বরে <b>' + taka(effectiveTotal()) + '</b> পাঠান: <span class="pay-num">' + esc(num) + '</span></div>';
   return '<div class="pay-missing">এই নম্বরটি এখনো সেট করা হয়নি — অ্যাডমিন পেমেন্ট সেটিংসে নম্বর যোগ করলে এখানে দেখা যাবে। অন্য মাধ্যম বেছে নিন অথবা পরে আবার চেষ্টা করুন।</div>';
 }
 function renderCheckoutPage() {
@@ -659,11 +806,15 @@ function renderCheckoutPage() {
     '<div class="fld"><label for="coSender">যে নম্বর থেকে পাঠিয়েছেন *</label><input id="coSender" type="tel" placeholder="01XXXXXXXXX"></div>' +
     '<div class="fld full"><label for="coTrx">TrxID / Transaction ID *</label><input id="coTrx" type="text" placeholder="পেমেন্টের TrxID লিখুন"></div>' +
     '</div><p class="co-err" id="coErr"></p>' +
-    '<div class="form-actions"><button class="btn btn-cta" type="submit" style="flex:1;justify-content:center">অর্ডার কনফার্ম করুন — ' + taka(t.total) + '</button></div></form></div>' +
+    '<div class="form-actions"><button class="btn btn-cta" id="coSubmitBtn" type="submit" style="flex:1;justify-content:center">অর্ডার কনফার্ম করুন — ' + taka(t.total) + '</button></div></form></div>' +
     '<div class="co-summary"><h3>অর্ডার সারাংশ</h3>' +
     entries.map(({ p, qty }) => '<div class="co-line"><span>' + esc(p.title) + ' × ' + bn(qty) + '</span><b>' + taka(p.price * qty) + '</b></div>').join('') +
     '<div class="co-line"><span>ছাড়ে সাশ্রয়</span><b>' + taka(t.save) + '</b></div>' +
-    '<div class="co-line grand"><span>সর্বমোট</span><b>' + taka(t.total) + '</b></div></div></div>'
+    '<div class="co-line" id="coCouponRow" style="display:none"><span>কুপন ছাড় (<span id="coCouponCode"></span>)</span><b id="coCouponAmt"></b></div>' +
+    '<div class="co-line grand"><span>সর্বমোট</span><b id="coGrandTotal">' + taka(t.total) + '</b></div>' +
+    '<div class="coupon-box" style="margin-top:14px"><label for="coCode" style="font-weight:600;font-size:13px">কুপন কোড আছে?</label>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="coCode" type="text" placeholder="যেমন: WELCOME10" style="flex:1;text-transform:uppercase"><button type="button" class="btn btn-line" id="coApplyBtn">প্রয়োগ করুন</button></div>' +
+    '<p class="hint" id="coMsg" style="margin-top:6px"></p></div></div></div>'
   );
   $$('#coPaySelect button').forEach(b => b.addEventListener('click', () => {
     checkoutMethod = b.dataset.method;
@@ -671,6 +822,26 @@ function renderCheckoutPage() {
     b.className = 'sel-' + checkoutMethod;
     $('#coPayBox').innerHTML = payNumberBox(checkoutMethod);
   }));
+  $('#coApplyBtn').addEventListener('click', async () => {
+    const msg = $('#coMsg');
+    const code = $('#coCode').value.trim().toUpperCase();
+    if (!code) { msg.textContent = 'কুপন কোড লিখুন'; return; }
+    msg.textContent = 'যাচাই হচ্ছে...';
+    const res = await api('/api/orders', { method: 'POST', body: {
+      action: 'validateCoupon', code,
+      items: entries.map(({ p, qty }) => ({ id: p.id, qty })),
+    } });
+    if (!res.ok) { appliedCoupon = null; msg.textContent = res.error || 'কুপনটি প্রয়োগ করা যায়নি'; return; }
+    appliedCoupon = { code: res.coupon.code, discount: res.discount, total: res.total };
+    $('#coCouponRow').style.display = '';
+    $('#coCouponCode').textContent = res.coupon.code;
+    $('#coCouponAmt').textContent = '−' + taka(res.discount);
+    $('#coGrandTotal').textContent = taka(res.total);
+    $('#coSubmitBtn').textContent = 'অর্ডার কনফার্ম করুন — ' + taka(res.total);
+    $('#coPayBox').innerHTML = payNumberBox(checkoutMethod);
+    msg.textContent = 'কুপন প্রয়োগ হয়েছে — ৳' + bn(res.discount) + ' ছাড় পেয়েছেন।';
+    toast('কুপন প্রয়োগ হয়েছে');
+  });
   $('#coForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = $('#coErr');
@@ -691,19 +862,66 @@ function renderCheckoutPage() {
       items: entries.map(({ p, qty }) => ({ id: p.id, qty })),
       method: checkoutMethod, senderNumber: senderV, trxId: trxV,
       name: nameV, phone: phoneV, email: emailV || undefined,
+      couponCode: appliedCoupon ? appliedCoupon.code : undefined,
       token: token() || undefined,
     } });
     if (!res.ok) { err.textContent = res.error || 'অর্ডার করা যায়নি'; return; }
+    const placedDiscount = res.order.discount || 0;
+    appliedCoupon = null;
     cart = {}; saveCart();
     showPage('অর্ডার সম্পন্ন',
       '<div class="success-box" style="display:block"><span class="tick"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>' +
       '<h3>অর্ডার সম্পন্ন!</h3><p>অর্ডার নম্বর: <b>' + esc(res.order.orderNo) + '</b></p>' +
-      '<p>মোট: <b>' + taka(res.order.total) + '</b> · অবস্থা: ' + esc(res.order.status) + '</p>' +
-      '<p>পেমেন্ট যাচাই হলেই আপনার ইমেইলে ডাউনলোড লিংক, কোর্স অ্যাক্সেস বা লাইসেন্স কি পৌঁছে যাবে।</p>' +
+      '<p>মোট: <b>' + taka(res.order.total) + '</b>' + (placedDiscount ? ' · কুপন ছাড়: <b>' + taka(placedDiscount) + '</b>' : '') + ' · অবস্থা: ' + esc(res.order.status) + '</p>' +
+      '<p>পেমেন্ট যাচাই হলেই আপনার অ্যাকাউন্টের "আমার অর্ডার" পেজে ডাউনলোড লিংক পেয়ে যাবেন।</p>' +
       '<p><a class="btn btn-cta" href="#/">আরও প্রোডাক্ট দেখুন</a> <a class="btn btn-line" href="#/track">অর্ডার ট্র্যাক করুন</a></p></div>');
     toast('অর্ডার সম্পন্ন হয়েছে');
   });
 }
+
+/* ---------- delivery links + order receipt ---------- */
+let lastProfileOrders = [];
+let lastTrackedOrder = null;
+/* Delivery link shows ONLY on the buyer's own order, after the admin marks
+   it delivered (the server only sends deliveryUrl in that case). */
+function deliveryHtml(o) {
+  if (!o || o.status !== 'ডেলিভারি সম্পন্ন') return '';
+  const items = (o.items || []).filter(i => i.deliveryUrl);
+  if (!items.length) return '';
+  return items.map(i =>
+    '<div class="delivery-box"><b>ডেলিভারি — ' + esc(i.title) + '</b>' +
+    (i.deliveryNote ? '<span>' + esc(i.deliveryNote) + '</span>' : '') +
+    '<a class="btn btn-cta" href="' + esc(i.deliveryUrl) + '" target="_blank" rel="noopener">ডাউনলোড করুন</a></div>'
+  ).join('');
+}
+function showReceipt(orderNo) {
+  const o = (lastProfileOrders || []).find(x => x.orderNo === orderNo)
+    || (lastTrackedOrder && lastTrackedOrder.orderNo === orderNo ? lastTrackedOrder : null);
+  if (!o) return;
+  const subtotal = (o.total || 0) + (o.discount || 0);
+  $('#receiptCard').innerHTML =
+    '<button class="x-btn no-print" type="button" id="rcClose" aria-label="বন্ধ করুন"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
+    '<h3>' + esc(settings.siteName || 'BONGOZE STORE') + '</h3>' +
+    '<p class="rc-sub">অর্ডার রসিদ · ' + esc(o.orderNo) + ' · ' + esc((o.createdAt || '').slice(0, 10)) + '</p>' +
+    '<div class="receipt-lines">' +
+    (o.items || []).map(i => '<div class="co-line"><span>' + esc(i.title) + ' × ' + bn(i.qty) + '</span><b>' + taka(i.price * i.qty) + '</b></div>').join('') +
+    '<div class="co-line"><span>সাবটোটাল</span><b>' + taka(subtotal) + '</b></div>' +
+    (o.discount ? '<div class="co-line"><span>কুপন ছাড়' + (o.couponCode ? ' (' + esc(o.couponCode) + ')' : '') + '</span><b>−' + taka(o.discount) + '</b></div>' : '') +
+    '<div class="co-line grand"><span>সর্বমোট</span><b>' + taka(o.total) + '</b></div>' +
+    '</div>' +
+    '<p style="margin:14px 0 0;font-size:14px;color:var(--ink2)">পেমেন্ট: ' + esc(PAY_LABEL[o.method] || o.method || '—') + (o.trxId ? ' · TrxID: ' + esc(o.trxId) : '') + '<br>অবস্থা: ' + esc(o.status) + '</p>' +
+    '<div class="form-actions no-print"><button class="btn btn-cta" id="rcPrint" type="button">প্রিন্ট করুন</button><button class="btn btn-line" id="rcClose2" type="button">বন্ধ করুন</button></div>';
+  $('#receiptModal').classList.add('show');
+  const close = () => $('#receiptModal').classList.remove('show');
+  $('#rcClose').addEventListener('click', close);
+  $('#rcClose2').addEventListener('click', close);
+  $('#rcPrint').addEventListener('click', () => window.print());
+}
+$('#pageBody').addEventListener('click', e => {
+  const btn = e.target.closest('[data-receipt]');
+  if (btn) showReceipt(btn.dataset.receipt);
+});
+$('#receiptModal').addEventListener('click', e => { if (e.target === $('#receiptModal')) $('#receiptModal').classList.remove('show'); });
 
 /* ---------- profile ---------- */
 function statusClass(s) { return s === 'ডেলিভারি সম্পন্ন' ? 'done' : s === 'বাতিল' ? 'cancel' : ''; }
@@ -722,11 +940,14 @@ async function renderProfilePage() {
   if (!res.ok) { box.innerHTML = '<p style="color:var(--red)">' + esc(res.error || 'অর্ডার লোড করা যায়নি') + '</p>'; return; }
   const orders = res.orders || [];
   if (!orders.length) { box.innerHTML = '<p style="color:var(--ink2)">এখনো কোনো অর্ডার নেই।</p>'; return; }
+  lastProfileOrders = orders;
   box.innerHTML = orders.map(o =>
     '<div class="order-row"><div class="o-txt"><b>' + esc(o.orderNo) + ' · ' + taka(o.total) + '</b>' +
     '<span>' + esc((o.items || []).map(i => i.title + ' × ' + bn(i.qty)).join(', ')) + '</span><br>' +
-    '<span>' + esc(PAY_LABEL[o.method] || o.method) + ' · TrxID: ' + esc(o.trxId || '') + ' · ' + esc((o.createdAt || '').slice(0, 10)) + '</span></div>' +
-    '<span class="status-badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span></div>'
+    '<span>' + esc(PAY_LABEL[o.method] || o.method) + ' · TrxID: ' + esc(o.trxId || '') + ' · ' + esc((o.createdAt || '').slice(0, 10)) + '</span>' +
+    deliveryHtml(o) + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><span class="status-badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span>' +
+    '<button type="button" class="btn-sm btn-edit" data-receipt="' + esc(o.orderNo) + '">রসিদ দেখুন</button></div></div>'
   ).join('');
 }
 
@@ -753,10 +974,13 @@ function renderTrackPage() {
     const box = $('#trackResult');
     if (!res.ok) { box.innerHTML = '<p style="color:var(--red)">' + esc(res.error || 'অর্ডার পাওয়া যায়নি') + '</p>'; return; }
     const o = res.order;
+    lastTrackedOrder = o;
     box.innerHTML = '<div class="order-row"><div class="o-txt"><b>' + esc(o.orderNo) + ' · ' + taka(o.total) + '</b>' +
       '<span>' + esc((o.items || []).map(i => i.title + ' × ' + bn(i.qty)).join(', ')) + '</span><br>' +
-      '<span>' + esc((o.createdAt || '').slice(0, 10)) + '</span></div>' +
-      '<span class="status-badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span></div>';
+      '<span>' + esc(PAY_LABEL[o.method] || o.method) + ' · TrxID: ' + esc(o.trxId || '') + ' · ' + esc((o.createdAt || '').slice(0, 10)) + '</span>' +
+      deliveryHtml(o) + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><span class="status-badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span>' +
+      '<button type="button" class="btn-sm btn-edit" data-receipt="' + esc(o.orderNo) + '">রসিদ দেখুন</button></div></div>';
   });
 }
 $('#trackBtn').addEventListener('click', () => { location.hash = '#/track'; });
@@ -926,7 +1150,7 @@ function renderAdminLogin() {
 
 const ADM_SECTIONS = [
   ['dashboard', 'ড্যাশবোর্ড'], ['products', 'প্রোডাক্ট'], ['banners', 'ব্যানার'],
-  ['orders', 'অর্ডার'], ['customers', 'কাস্টমার'], ['payments', 'পেমেন্ট সেটিংস'], ['settings', 'সাইট সেটিংস'],
+  ['orders', 'অর্ডার'], ['coupons', 'কুপন'], ['reviews', 'রিভিউ'], ['customers', 'কাস্টমার'], ['payments', 'পেমেন্ট সেটিংস'], ['settings', 'সাইট সেটিংস'],
 ];
 function renderAdminShell() {
   const d = adminData || {};
@@ -954,6 +1178,19 @@ function renderAdminShell() {
     '<section class="adm-sec' + (adminSec === 'products' ? ' show' : '') + '" id="admSec-products"><div class="adm-sec-head"><h2 class="adm-h">প্রোডাক্ট</h2><button type="button" class="eb-btn" id="admAddProduct">+ নতুন প্রোডাক্ট</button></div><div class="adm-card"><div id="admProductList">' + adminProductsHtml(d.products || []) + '</div></div></section>' +
     '<section class="adm-sec' + (adminSec === 'banners' ? ' show' : '') + '" id="admSec-banners"><div class="adm-sec-head"><h2 class="adm-h">ব্যানার</h2><button type="button" class="eb-btn" id="admAddBanner">+ নতুন ব্যানার</button></div><div class="adm-card"><div id="admBannerList">' + adminBannersHtml(d.banners || []) + '</div></div></section>' +
     '<section class="adm-sec' + (adminSec === 'orders' ? ' show' : '') + '" id="admSec-orders"><h2 class="adm-h">অর্ডার</h2><div class="adm-card"><div id="admOrderList">' + adminOrdersHtml(d.orders || [], true) + '</div></div></section>' +
+    '<section class="adm-sec' + (adminSec === 'coupons' ? ' show' : '') + '" id="admSec-coupons"><h2 class="adm-h">কুপন</h2>' +
+    '<div class="adm-card"><h3>নতুন / এডিট কুপন</h3><form id="couponForm" novalidate><div class="form-grid">' +
+    '<input id="cpId" type="hidden" value="">' +
+    '<div class="fld"><label for="cpCode">কুপন কোড *</label><input id="cpCode" type="text" placeholder="যেমন: WELCOME10" style="text-transform:uppercase"><span class="hint">৩–২০ অক্ষর (A–Z, ০–৯, -)</span></div>' +
+    '<div class="fld"><label for="cpType">ছাড়ের ধরন</label><select id="cpType"><option value="percent">শতাংশ (%)</option><option value="flat">ফ্ল্যাট (৳)</option></select></div>' +
+    '<div class="fld"><label for="cpValue">ছাড়ের পরিমাণ *</label><input id="cpValue" type="number" min="1" step="1" placeholder="10"><span class="hint">শতাংশ হলে ১–৯০</span></div>' +
+    '<div class="fld"><label for="cpMin">ন্যূনতম অর্ডার (৳)</label><input id="cpMin" type="number" min="0" step="1" placeholder="0"><span class="hint">০ মানে কোনো ন্যূনতম নেই</span></div>' +
+    '<div class="fld"><label for="cpMax">ব্যবহারের সীমা</label><input id="cpMax" type="number" min="0" step="1" placeholder="0"><span class="hint">০ মানে আনলিমিটেড</span></div>' +
+    '<div class="fld"><label for="cpExp">মেয়াদ (খালি রাখলে মেয়াদ নেই)</label><input id="cpExp" type="date"></div>' +
+    '<div class="fld"><label for="cpActive">অবস্থা</label><select id="cpActive"><option value="1">সক্রিয়</option><option value="0">নিষ্ক্রিয়</option></select></div>' +
+    '</div><p class="co-err" id="cpErr"></p><div class="form-actions"><button class="btn btn-cta" type="submit">কুপন সেভ করুন</button><button class="btn btn-line" id="cpReset" type="button">নতুন কুপন</button></div></form></div>' +
+    '<div class="adm-card"><div id="admCouponList">' + adminCouponsHtml(d.coupons || []) + '</div></div></section>' +
+    '<section class="adm-sec' + (adminSec === 'reviews' ? ' show' : '') + '" id="admSec-reviews"><h2 class="adm-h">কাস্টমার রিভিউ</h2><div class="adm-card"><div id="admReviewList"><p style="color:var(--ink2)">লোড হচ্ছে...</p></div></div></section>' +
     '<section class="adm-sec' + (adminSec === 'customers' ? ' show' : '') + '" id="admSec-customers"><h2 class="adm-h">কাস্টমার</h2><div class="adm-card"><div id="admCustomerList">' + adminCustomersHtml(d.customers || []) + '</div></div></section>' +
     '<section class="adm-sec' + (adminSec === 'payments' ? ' show' : '') + '" id="admSec-payments"><h2 class="adm-h">পেমেন্ট সেটিংস</h2>' +
     '<div class="adm-card"><p class="adm-note">ক্রেতারা এই নম্বরগুলোতেই টাকা পাঠাবে — নম্বর ঠিক আছে কি না যাচাই করে লিখুন।</p>' +
@@ -969,8 +1206,11 @@ function renderAdminShell() {
     '<div class="fld"><label for="ssHotline">হটলাইন</label><input id="ssHotline" type="text" value="' + esc(st.hotline || '') + '"></div>' +
     '<div class="fld"><label for="ssEmail">সাপোর্ট ইমেইল</label><input id="ssEmail" type="email" value="' + esc(st.supportEmail || '') + '"></div>' +
     '<div class="fld"><label for="ssWhatsapp">WhatsApp লিংক</label><input id="ssWhatsapp" type="url" value="' + esc(st.whatsapp || '') + '" placeholder="https://wa.me/8801XXXXXXXXX"></div>' +
+    '<div class="fld"><label for="ssLogo">লোগো ছবির লিংক</label><input id="ssLogo" type="url" value="' + esc(st.logoUrl || '') + '" placeholder="https://.../logo.png"><span class="hint">ছবির লিংক দিন — আপলোড নয়। খালি রাখলে আগের আইকন দেখাবে।</span></div>' +
+    '<div class="fld"><label for="ssFavicon">ফেভিকন ছবির লিংক</label><input id="ssFavicon" type="url" value="' + esc(st.faviconUrl || '') + '" placeholder="https://.../favicon.png"><span class="hint">খালি রাখলে লোগোর ছবিটাই ফেভিকন হবে।</span></div>' +
     '<div class="fld full"><label for="ssTagline">ট্যাগলাইন</label><input id="ssTagline" type="text" value="' + esc(st.tagline || '') + '"></div>' +
     '<div class="fld full"><label for="ssMarquee">উপরের স্ক্রলিং ব্যানার (প্রতি লাইনে একটি)</label><textarea id="ssMarquee" rows="4">' + esc((st.marquee || []).join('\n')) + '</textarea></div>' +
+    '<div class="fld full"><label for="ssFaq">সাধারণ জিজ্ঞাসা (প্রতি লাইনে: প্রশ্ন || উত্তর)</label><textarea id="ssFaq" rows="6">' + esc((st.faq || []).map(f => f.q + ' || ' + f.a).join('\n')) + '</textarea><span class="hint">প্রশ্ন আর উত্তর "||" দিয়ে আলাদা করুন। খালি রাখলে আগের প্রশ্নগুলোই দেখাবে।</span></div>' +
     '<div class="fld"><label for="ssGa">Google Analytics ID</label><input id="ssGa" type="text" value="' + esc((st.tracking || {}).gaId || '') + '" placeholder="G-XXXXXXXXXX"></div>' +
     '<div class="fld"><label for="ssFb">Facebook Pixel ID</label><input id="ssFb" type="text" value="' + esc((st.tracking || {}).fbPixelId || '') + '" placeholder="1234567890"></div>' +
     '</div><p class="co-err" id="ssErr"></p><div class="form-actions"><button class="btn btn-cta" type="submit">সেভ করুন</button></div></form></div>' +
@@ -1000,6 +1240,42 @@ function renderAdminShell() {
   bindAdminLists();
   bindAdminForms();
   bindEditorModals();
+  loadAdminReviews();
+}
+function adminReviewsHtml(list) {
+  if (!list.length) return '<p style="color:var(--ink2)">এখনো কোনো রিভিউ নেই — কাস্টমার রিভিউ দিলে এখানে দেখা যাবে।</p>';
+  return list.map(r =>
+    '<div class="adm-row"><div class="ar-txt"><b>' + esc(r.productTitle || '') + ' — ' + esc(r.name) + '</b><span>' + starsRow(r.rating) + ' · ' + esc((r.createdAt || '').slice(0, 10)) + '</span>' +
+    (r.comment ? '<span style="display:block;margin-top:4px">' + esc(r.comment) + '</span>' : '') + '</div>' +
+    '<button type="button" class="btn-sm btn-del" data-del-review="' + r.id + '">মুছুন</button></div>'
+  ).join('');
+}
+async function loadAdminReviews() {
+  const box = $('#admReviewList');
+  if (!box) return;
+  const res = await adminApi({ action: 'reviews' });
+  if (!res.ok) { box.innerHTML = '<p style="color:var(--red)">রিভিউ লোড করা যায়নি</p>'; return; }
+  box.innerHTML = adminReviewsHtml(res.reviews || []);
+  $$('#admReviewList [data-del-review]').forEach(b => b.addEventListener('click', async () => {
+    if (!await confirmDlg('এই রিভিউটি মুছে ফেলবেন?')) return;
+    const r2 = await adminApi({ action: 'deleteReview', id: +b.dataset.delReview });
+    if (!r2.ok) { toast(r2.error || 'মোছা যায়নি'); return; }
+    toast('রিভিউ মোছা হয়েছে');
+    await refreshAdminAndStore();
+  }));
+}
+function adminCouponsHtml(list) {
+  if (!list.length) return '<p style="color:var(--ink2)">এখনো কোনো কুপন নেই — উপরের ফর্ম থেকে প্রথম কুপনটি বানান।</p>';
+  return list.map(c =>
+    '<div class="adm-row"><div class="ar-txt"><b>' + esc(c.code) + '</b><span>' +
+    (c.type === 'flat' ? taka(c.value) + ' ফ্ল্যাট ছাড়' : bn(c.value) + '% ছাড়') +
+    (c.minTotal ? ' · ন্যূনতম ' + taka(c.minTotal) : '') +
+    ' · ব্যবহৃত: ' + bn(c.usedCount || 0) + (c.maxUses ? '/' + bn(c.maxUses) : '') +
+    (c.expiresAt ? ' · মেয়াদ: ' + esc(c.expiresAt) : ' · মেয়াদ নেই') +
+    (c.active ? '' : ' · নিষ্ক্রিয়') + '</span></div>' +
+    '<button type="button" class="btn-sm btn-edit" data-edit-coupon="' + c.id + '">এডিট</button>' +
+    '<button type="button" class="btn-sm btn-del" data-del-coupon="' + c.id + '">মুছুন</button></div>'
+  ).join('');
 }
 function adminProductsHtml(list) {
   if (!list.length) return '<p style="color:var(--ink2)">এখনো কোনো প্রোডাক্ট নেই — "নতুন প্রোডাক্ট" চাপ দিয়ে প্রথমটি যোগ করুন।</p>';
@@ -1025,7 +1301,7 @@ function adminOrdersHtml(list, withSelect) {
   if (!list.length) return '<p style="color:var(--ink2)">এখনো কোনো অর্ডার নেই।</p>';
   return list.map(o =>
     '<div class="order-row"><div class="o-txt"><b>' + esc(o.orderNo) + ' · ' + taka(o.total) + '</b>' +
-    '<span>' + esc(o.customerName || '') + ' · ' + esc(o.phone || '') + ' · ' + esc(PAY_LABEL[o.method] || o.method) + ' · TrxID: ' + esc(o.trxId || '') + '</span><br>' +
+    '<span>' + esc(o.customerName || '') + ' · ' + esc(o.phone || '') + ' · ' + esc(PAY_LABEL[o.method] || o.method) + ' · TrxID: ' + esc(o.trxId || '') + (o.discount ? ' · কুপন ' + esc(o.couponCode || '') + ' (−' + taka(o.discount) + ')' : '') + '</span><br>' +
     '<span>' + esc((o.items || []).map(i => i.title + ' × ' + bn(i.qty)).join(', ')) + ' · ' + esc((o.createdAt || '').slice(0, 10)) + '</span></div>' +
     (withSelect
       ? '<select class="status-sel" data-order-status="' + o.id + '" data-prev="' + esc(o.status) + '">' +
@@ -1056,6 +1332,27 @@ function bindAdminLists() {
   $$('#adminView [data-edit-banner]').forEach(b => b.addEventListener('click', () => {
     const bn2 = (adminData.banners || []).find(x => x.id === +b.dataset.editBanner);
     openBannerModal(bn2 || null);
+  }));
+  $$('#adminView [data-edit-coupon]').forEach(b => b.addEventListener('click', () => {
+    const c = (adminData.coupons || []).find(x => x.id === +b.dataset.editCoupon);
+    if (!c) return;
+    $('#cpId').value = c.id;
+    $('#cpCode').value = c.code;
+    $('#cpType').value = c.type || 'percent';
+    $('#cpValue').value = c.value;
+    $('#cpMin').value = c.minTotal || 0;
+    $('#cpMax').value = c.maxUses || 0;
+    $('#cpExp').value = c.expiresAt || '';
+    $('#cpActive').value = c.active ? '1' : '0';
+    $('#admSec-coupons').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  $$('#adminView [data-del-coupon]').forEach(b => b.addEventListener('click', async () => {
+    const c = (adminData.coupons || []).find(x => x.id === +b.dataset.delCoupon);
+    if (!await confirmDlg('"' + (c ? c.code : '') + '" কুপনটি মুছে ফেলবেন?')) return;
+    const res = await adminApi({ action: 'deleteCoupon', id: +b.dataset.delCoupon });
+    if (!res.ok) { toast(res.error || 'মোছা যায়নি'); return; }
+    toast('কুপন মোছা হয়েছে');
+    await refreshAdminAndStore();
   }));
   $$('#adminView [data-del-banner]').forEach(b => b.addEventListener('click', async () => {
     if (!await confirmDlg('এই ব্যানারটি মুছে ফেলবেন?')) return;
@@ -1099,10 +1396,33 @@ function bindAdminForms() {
     const email = $('#ssEmail').value.trim();
     if (email && !EMAIL_RE.test(email)) { err.textContent = 'সঠিক সাপোর্ট ইমেইল দিন'; return; }
     err.textContent = '';
-    const res = await adminApi({ action: 'saveSettings', siteName, tagline: $('#ssTagline').value.trim(), hotline: $('#ssHotline').value.trim(), supportEmail: email, whatsapp: $('#ssWhatsapp').value.trim(), marquee: $('#ssMarquee').value.split('\n').map(x => x.trim()).filter(Boolean), tracking: { gaId: $('#ssGa').value.trim(), fbPixelId: $('#ssFb').value.trim() } });
+    const faq = $('#ssFaq').value.split('\n').map(x => x.trim()).filter(Boolean).map(line => {
+      const i = line.indexOf('||');
+      if (i === -1) return null;
+      return { q: line.slice(0, i).trim(), a: line.slice(i + 2).trim() };
+    }).filter(f => f && f.q && f.a);
+    const res = await adminApi({ action: 'saveSettings', siteName, tagline: $('#ssTagline').value.trim(), hotline: $('#ssHotline').value.trim(), supportEmail: email, whatsapp: $('#ssWhatsapp').value.trim(), logoUrl: $('#ssLogo').value.trim(), faviconUrl: $('#ssFavicon').value.trim(), marquee: $('#ssMarquee').value.split('\n').map(x => x.trim()).filter(Boolean), faq, tracking: { gaId: $('#ssGa').value.trim(), fbPixelId: $('#ssFb').value.trim() } });
     if (!res.ok) { err.textContent = res.error || 'সেভ করা যায়নি'; return; }
     toast('সাইট সেটিংস সেভ হয়েছে');
     await refreshAdminAndStore();
+  });
+  $('#couponForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#cpErr');
+    const id = $('#cpId').value ? +$('#cpId').value : undefined;
+    const value = +$('#cpValue').value;
+    if (!$('#cpCode').value.trim()) { err.textContent = 'কুপন কোড দিন'; return; }
+    if (!Number.isInteger(value) || value < 1) { err.textContent = 'সঠিক ছাড়ের পরিমাণ দিন'; return; }
+    err.textContent = '';
+    const res = await adminApi({ action: 'saveCoupon', id, code: $('#cpCode').value.trim(), type: $('#cpType').value, value, minTotal: +$('#cpMin').value || 0, maxUses: +$('#cpMax').value || 0, expiresAt: $('#cpExp').value || '', active: $('#cpActive').value === '1' });
+    if (!res.ok) { err.textContent = res.error || 'সেভ করা যায়নি'; return; }
+    toast('কুপন সেভ হয়েছে');
+    await refreshAdminAndStore();
+  });
+  $('#cpReset').addEventListener('click', () => {
+    $('#cpId').value = '';
+    $('#couponForm').reset();
+    $('#cpErr').textContent = '';
   });
   $('#adminEmailForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1150,6 +1470,8 @@ function productModalHtml() {
     '<div class="fld full"><label for="pfImgUrl">কভার ছবির লিংক</label><input id="pfImgUrl" type="url" placeholder="https://..."><span class="hint">লিংক দিয়েই ছবি আসবে — আপলোড করা যাবে না</span></div>' +
     '<div class="fld"><label for="pfPdfUrl">নমুনা PDF লিংক</label><input id="pfPdfUrl" type="url" placeholder="https://..."></div>' +
     '<div class="fld"><label for="pfPdfName">নমুনার নাম</label><input id="pfPdfName" type="text" placeholder="যেমন: প্রথম ২ অধ্যায়"></div>' +
+    '<div class="fld full"><label for="pfDeliveryUrl">ডেলিভারি লিংক (ডাউনলোড)</label><input id="pfDeliveryUrl" type="url" placeholder="https://..."><span class="hint">অর্ডার "ডেলিভারি সম্পন্ন" হলে ক্রেতা তার অ্যাকাউন্টে এই লিংকটি দেখতে পাবে — লিংক দিয়েই দিতে হবে, আপলোড নয়</span></div>' +
+    '<div class="fld full"><label for="pfDeliveryNote">ডেলিভারি নোট</label><input id="pfDeliveryNote" type="text" placeholder="যেমন: ডাউনলোড করে ZIP খুলে পড়ুন"><span class="hint">ডাউনলোড লিংকের সঙ্গে ক্রেতাকে দেখাবে</span></div>' +
     '<div class="fld"><label for="pfActive">অবস্থা</label><select id="pfActive"><option value="1">সক্রিয় (স্টোরে দেখাবে)</option><option value="0">নিষ্ক্রিয় (লুকানো)</option></select></div>' +
     '</div><p class="co-err" id="pfErr"></p>' +
     '<div class="form-actions"><button class="btn btn-cta" type="submit">সেভ করুন</button><button class="btn btn-line" type="button" data-close-modal="productModal">বাতিল</button></div></form></div></div>';
@@ -1193,6 +1515,8 @@ function openProductModal(p) {
   $('#pfImgUrl').value = p ? p.cover || '' : '';
   $('#pfPdfUrl').value = p ? p.sampleUrl || '' : '';
   $('#pfPdfName').value = p ? p.sampleName || '' : '';
+  $('#pfDeliveryUrl').value = p ? p.deliveryUrl || '' : '';
+  $('#pfDeliveryNote').value = p ? p.deliveryNote || '' : '';
   $('#pfActive').value = p ? String(p.active ? 1 : 0) : '1';
   $('#pfErr').textContent = '';
   $('#productModal').classList.add('show');
@@ -1241,7 +1565,8 @@ function bindEditorModals() {
       chips: $('#pfChips').value.split(',').map(x => x.trim()).filter(Boolean),
       format: $('#pfFormat').value.trim(), description: $('#pfDesc').value.trim(),
       cover: $('#pfImgUrl').value.trim(), sampleUrl: $('#pfPdfUrl').value.trim(),
-      sampleName: $('#pfPdfName').value.trim(), active: +$('#pfActive').value,
+      sampleName: $('#pfPdfName').value.trim(), deliveryUrl: $('#pfDeliveryUrl').value.trim(),
+      deliveryNote: $('#pfDeliveryNote').value.trim(), active: +$('#pfActive').value,
     };
     if ($('#pfEditId').value) body.id = +$('#pfEditId').value;
     const res = await adminApi(body);
@@ -1283,6 +1608,7 @@ function bindEditorModals() {
   updateCounts();
   updateHeaderAuth();
   renderDrawer();
+  renderFaq(); // default questions immediately; refreshStorefront re-renders from settings
   await refreshStorefront();
   // restore session if a token exists
   const t = token();
@@ -1299,6 +1625,6 @@ function bindEditorModals() {
   }
   route();
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeAuth(); closeDrawer(); $('#confirmModal').classList.remove('show'); }
+    if (e.key === 'Escape') { closeAuth(); closeDrawer(); closeChat(); $('#confirmModal').classList.remove('show'); $('#receiptModal').classList.remove('show'); }
   });
 })();

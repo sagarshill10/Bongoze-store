@@ -10,6 +10,7 @@ import {
   mapProduct,
   mapBanner,
   mapSettings,
+  mapCoupon,
   parseJson,
 } from '../lib/util.js';
 
@@ -132,6 +133,7 @@ export default async function handler(req, res) {
       const banners = await all(
         'SELECT * FROM banners ORDER BY sort ASC, id ASC',
       );
+      const coupons = await all('SELECT * FROM coupons ORDER BY id DESC');
       const orders = await all('SELECT * FROM orders ORDER BY id DESC');
       const customers = await all('SELECT * FROM customers ORDER BY id DESC');
       const settingsRow = await get('SELECT * FROM settings WHERE id = 1');
@@ -155,6 +157,7 @@ export default async function handler(req, res) {
         },
         products: products.map((p) => mapProduct(p, true)),
         banners: banners.map((b) => mapBanner(b, true)),
+        coupons: coupons.map((c) => mapCoupon(c)),
         orders: orders.map((o) => ({
           id: o.id,
           orderNo: o.order_no,
@@ -163,6 +166,8 @@ export default async function handler(req, res) {
           email: o.email ?? '',
           items: parseJson(o.items, []),
           total: o.total,
+          couponCode: o.coupon_code ?? '',
+          discount: o.discount ?? 0,
           method: o.method,
           senderNumber: o.sender_number,
           trxId: o.trx_id,
@@ -210,6 +215,10 @@ export default async function handler(req, res) {
       const description = str(body.description);
       const sampleUrl = str(body.sampleUrl);
       const sampleName = str(body.sampleName);
+      // Delivery link (link only, never an upload). Shown to the buyer only
+      // on their own order, after the admin marks it delivered.
+      const deliveryUrl = str(body.deliveryUrl);
+      const deliveryNote = str(body.deliveryNote);
       const active = body.active === undefined ? 1 : body.active ? 1 : 0;
       const sort = toInt(body.sort, 0);
       const id = toInt(body.id, null);
@@ -220,7 +229,7 @@ export default async function handler(req, res) {
           return json(res, 404, { ok: false, error: 'প্রোডাক্ট পাওয়া যায়নি' });
         }
         await run(
-          'UPDATE products SET title = ?, creator = ?, category = ?, price = ?, old_price = ?, stock = ?, cover = ?, chips = ?, format = ?, description = ?, sample_url = ?, sample_name = ?, active = ?, sort = ? WHERE id = ?',
+          'UPDATE products SET title = ?, creator = ?, category = ?, price = ?, old_price = ?, stock = ?, cover = ?, chips = ?, format = ?, description = ?, sample_url = ?, sample_name = ?, delivery_url = ?, delivery_note = ?, active = ?, sort = ? WHERE id = ?',
           [
             title,
             creator,
@@ -234,6 +243,8 @@ export default async function handler(req, res) {
             description,
             sampleUrl,
             sampleName,
+            deliveryUrl,
+            deliveryNote,
             active,
             sort,
             id,
@@ -242,7 +253,7 @@ export default async function handler(req, res) {
         row = await get('SELECT * FROM products WHERE id = ?', [id]);
       } else {
         const inserted = await run(
-          'INSERT INTO products (title, creator, category, price, old_price, stock, cover, chips, format, description, sample_url, sample_name, active, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO products (title, creator, category, price, old_price, stock, cover, chips, format, description, sample_url, sample_name, delivery_url, delivery_note, active, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             title,
             creator,
@@ -256,6 +267,8 @@ export default async function handler(req, res) {
             description,
             sampleUrl,
             sampleName,
+            deliveryUrl,
+            deliveryNote,
             active,
             sort,
             new Date().toISOString(),
@@ -356,6 +369,132 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true });
     }
 
+    if (action === 'saveCoupon') {
+      const code =
+        typeof body.code === 'string'
+          ? body.code.trim().toUpperCase()
+          : '';
+      const type = body.type === 'flat' ? 'flat' : 'percent';
+      const value = toInt(body.value, NaN);
+      const minTotal = toInt(body.minTotal, 0);
+      const maxUses = toInt(body.maxUses, 0);
+      const expiresAt =
+        typeof body.expiresAt === 'string' ? body.expiresAt.trim() : '';
+      const active = body.active === undefined ? 1 : body.active ? 1 : 0;
+      if (!/^[A-Z0-9-]{3,20}$/.test(code)) {
+        return json(res, 400, {
+          ok: false,
+          error: 'কুপন কোড ৩–২০ অক্ষরের হতে হবে (A–Z, ০–৯, -)',
+        });
+      }
+      if (
+        !Number.isInteger(value) ||
+        value < 1 ||
+        (type === 'percent' && value > 90)
+      ) {
+        return json(res, 400, {
+          ok: false,
+          error:
+            type === 'percent'
+              ? 'শতাংশ ছাড় ১–৯০ এর মধ্যে দিন'
+              : 'ফ্ল্যাট ছাড় কমপক্ষে ৳১ দিন',
+        });
+      }
+      if (!Number.isInteger(minTotal) || minTotal < 0) {
+        return json(res, 400, { ok: false, error: 'সঠিক ন্যূনতম অর্ডার দিন' });
+      }
+      if (!Number.isInteger(maxUses) || maxUses < 0) {
+        return json(res, 400, {
+          ok: false,
+          error: 'সঠিক ব্যবহারের সীমা দিন (০ = আনলিমিটেড)',
+        });
+      }
+      if (expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) {
+        return json(res, 400, { ok: false, error: 'সঠিক মেয়াদের তারিখ দিন' });
+      }
+      const id = toInt(body.id, null);
+      const clash = await get('SELECT id FROM coupons WHERE code = ?', [code]);
+      if (clash && (!id || clash.id !== id)) {
+        return json(res, 400, { ok: false, error: 'এই কোডের কুপন already আছে' });
+      }
+      let row;
+      if (id) {
+        const existing = await get('SELECT id FROM coupons WHERE id = ?', [id]);
+        if (!existing) {
+          return json(res, 404, { ok: false, error: 'কুপন পাওয়া যায়নি' });
+        }
+        await run(
+          'UPDATE coupons SET code = ?, type = ?, value = ?, min_total = ?, max_uses = ?, active = ?, expires_at = ? WHERE id = ?',
+          [code, type, value, minTotal, maxUses, active, expiresAt, id],
+        );
+        row = await get('SELECT * FROM coupons WHERE id = ?', [id]);
+      } else {
+        const inserted = await run(
+          'INSERT INTO coupons (code, type, value, min_total, max_uses, used_count, active, expires_at, created_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)',
+          [
+            code,
+            type,
+            value,
+            minTotal,
+            maxUses,
+            active,
+            expiresAt,
+            new Date().toISOString(),
+          ],
+        );
+        row = await get('SELECT * FROM coupons WHERE id = ?', [
+          Number(inserted.lastInsertRowid),
+        ]);
+      }
+      return json(res, 200, { ok: true, coupon: mapCoupon(row) });
+    }
+
+    if (action === 'deleteCoupon') {
+      const id = toInt(body.id, null);
+      if (!id) {
+        return json(res, 400, { ok: false, error: 'কুপন পাওয়া যায়নি' });
+      }
+      await run('DELETE FROM coupons WHERE id = ?', [id]);
+      return json(res, 200, { ok: true });
+    }
+
+    if (action === 'reviews') {
+      const rows = await all(
+        'SELECT r.id, r.product_id, r.name, r.rating, r.comment, r.created_at, p.title AS product_title FROM reviews r LEFT JOIN products p ON p.id = r.product_id ORDER BY r.id DESC',
+      );
+      return json(res, 200, {
+        ok: true,
+        reviews: rows.map((r) => ({
+          id: r.id,
+          productId: r.product_id,
+          productTitle: r.product_title ?? '',
+          name: r.name,
+          rating: r.rating,
+          comment: r.comment,
+          createdAt: r.created_at,
+        })),
+      });
+    }
+
+    if (action === 'deleteReview') {
+      const id = toInt(body.id, null);
+      if (!id) {
+        return json(res, 400, { ok: false, error: 'রিভিউ পাওয়া যায়নি' });
+      }
+      const review = await get('SELECT product_id FROM reviews WHERE id = ?', [id]);
+      if (!review) {
+        return json(res, 404, { ok: false, error: 'রিভিউ পাওয়া যায়নি' });
+      }
+      await run('DELETE FROM reviews WHERE id = ?', [id]);
+      const row = await get(
+        'SELECT AVG(rating) AS avg, COUNT(*) AS n FROM reviews WHERE product_id = ?',
+        [review.product_id],
+      );
+      const avg = row && row.n > 0 ? Math.round(Number(row.avg) * 10) / 10 : 0;
+      await run('UPDATE products SET rating = ? WHERE id = ?', [avg, review.product_id]);
+      return json(res, 200, { ok: true });
+    }
+
     if (action === 'saveSettings') {
       if (body.marquee !== undefined && !Array.isArray(body.marquee)) {
         return json(res, 400, { ok: false, error: 'মার্কি সঠিকভাবে দিন' });
@@ -366,6 +505,9 @@ export default async function handler(req, res) {
       ) {
         return json(res, 400, { ok: false, error: 'ট্র্যাকিং সঠিকভাবে দিন' });
       }
+      if (body.faq !== undefined && !Array.isArray(body.faq)) {
+        return json(res, 400, { ok: false, error: 'FAQ সঠিকভাবে দিন' });
+      }
       const current = await get('SELECT * FROM settings WHERE id = 1');
       const marquee = Array.isArray(body.marquee)
         ? body.marquee.filter((m) => typeof m === 'string')
@@ -374,8 +516,16 @@ export default async function handler(req, res) {
         body.tracking && typeof body.tracking === 'object'
           ? body.tracking
           : parseJson(current?.tracking, {});
+      // FAQ: [{q, a}] — max 20 items, plain text only, trimmed.
+      const faq = Array.isArray(body.faq)
+        ? body.faq
+            .filter((f) => f && typeof f.q === 'string' && typeof f.a === 'string')
+            .slice(0, 20)
+            .map((f) => ({ q: f.q.trim().slice(0, 300), a: f.a.trim().slice(0, 1000) }))
+            .filter((f) => f.q && f.a)
+        : parseJson(current?.faq, []);
       await run(
-        'UPDATE settings SET site_name = ?, tagline = ?, hotline = ?, support_email = ?, whatsapp = ?, marquee = ?, tracking = ? WHERE id = 1',
+        'UPDATE settings SET site_name = ?, tagline = ?, hotline = ?, support_email = ?, whatsapp = ?, logo_url = ?, favicon_url = ?, marquee = ?, faq = ?, tracking = ? WHERE id = 1',
         [
           body.siteName !== undefined
             ? str(body.siteName)
@@ -388,7 +538,14 @@ export default async function handler(req, res) {
           body.whatsapp !== undefined
             ? str(body.whatsapp)
             : (current?.whatsapp ?? ''),
+          body.logoUrl !== undefined
+            ? str(body.logoUrl)
+            : (current?.logo_url ?? ''),
+          body.faviconUrl !== undefined
+            ? str(body.faviconUrl)
+            : (current?.favicon_url ?? ''),
           JSON.stringify(marquee),
+          JSON.stringify(faq),
           JSON.stringify(tracking),
         ],
       );

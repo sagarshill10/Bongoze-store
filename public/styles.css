@@ -522,3 +522,67 @@
   .checkout-grid{grid-template-columns:1fr}
   .hero-default{padding:38px 20px}
 }
+
+/* ---------- AI chatbot (floating widget) ---------- */
+.fb-chat{background:var(--orange)}
+.fb-chat .ic{width:24px;height:24px}
+.chat-panel{position:fixed;right:14px;bottom:78px;z-index:80;width:min(380px,calc(100vw - 28px));height:min(540px,calc(100vh - 110px));background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:rise .3s both}
+.chat-panel[hidden]{display:none}
+.chat-head{display:flex;align-items:center;gap:11px;background:var(--orange);color:#fff;padding:13px 14px}
+.chat-head .chat-ava{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.chat-head .chat-ava .ic{width:21px;height:21px}
+.chat-head b{display:block;font-size:16.5px;line-height:1.2;font-family:"Baloo Da 2",sans-serif}
+.chat-head small{display:block;font-size:12px;opacity:.92}
+.chat-head .x-btn{margin-left:auto;color:#fff}
+.chat-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:var(--bg)}
+.chat-msg{max-width:86%;padding:10px 13px;border-radius:13px;font-size:14.5px;line-height:1.55;white-space:pre-line;word-break:break-word}
+.chat-msg.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.chat-msg.user{background:var(--orange);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.chat-msg.typing{display:inline-flex;gap:5px;align-items:center;padding:13px 15px}
+.chat-msg.typing i{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:blink 1.1s infinite}
+.chat-msg.typing i:nth-child(2){animation-delay:.18s}
+.chat-msg.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.chat-chips{display:flex;gap:7px;flex-wrap:wrap;padding:9px 12px 0;background:#fff}
+.chat-chips button{border:1.5px solid var(--orange);background:var(--orange-soft);color:var(--orange-deep);border-radius:99px;font-size:13px;font-weight:600;padding:7px 12px;min-height:34px}
+.chat-chips button:hover{background:var(--orange);color:#fff}
+.chat-input{display:flex;gap:8px;padding:11px 12px;background:#fff;border-top:1px solid var(--line)}
+.chat-input input{flex:1;border:1.5px solid var(--line);border-radius:99px;padding:10px 15px;font:inherit;font-size:14.5px;min-width:0}
+.chat-input input:focus{outline:none;border-color:var(--orange)}
+.chat-input button{width:44px;height:44px;min-height:44px;border:0;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;flex:none;padding:0}
+.chat-input button:hover{background:var(--orange-deep)}
+.chat-input button .ic{width:20px;height:20px}
+
+/* ---------- reviews ---------- */
+.review-sec{margin-top:36px}
+.review-item{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:10px;background:#fff}
+.review-item .rv-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.review-item .rv-head b{font-size:15px}
+.review-item .rv-head span{font-size:12.5px;color:var(--ink2)}
+.review-item p{margin:7px 0 0;color:var(--ink2);font-size:14.5px;white-space:pre-line}
+.review-form{background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-top:14px}
+.review-form h3{margin:0 0 10px;font-size:17px}
+.review-stars{display:flex;gap:4px;margin-bottom:10px}
+.review-stars button{border:0;background:transparent;padding:2px;min-height:36px;color:#D8C9BB}
+.review-stars button .ic{width:28px;height:28px}
+.review-stars button.on{color:var(--star)}
+.review-form textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:14.5px;resize:vertical;min-height:74px}
+.review-form textarea:focus{outline:none;border-color:var(--orange)}
+
+/* ---------- delivery link + receipt ---------- */
+.delivery-box{background:#E5F6EE;border:1px solid #BFE8D2;border-radius:10px;padding:12px 14px;margin-top:10px}
+.delivery-box b{display:block;font-size:15px;color:#157347}
+.delivery-box span{font-size:13.5px;color:var(--ink2)}
+.delivery-box .btn{margin-top:9px}
+.receipt-card{max-width:520px;margin:0 auto}
+.receipt-card h3{margin:0 0 4px;font-size:22px}
+.receipt-card .rc-sub{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
+.receipt-lines{border-top:1px solid var(--line)}
+.receipt-lines .co-line{font-size:14.5px}
+@media print{
+  body *{visibility:hidden}
+  #receiptModal,#receiptModal *{visibility:visible}
+  #receiptModal{position:absolute;inset:0;display:block;background:#fff}
+  #receiptModal .modal-card{box-shadow:none;max-height:none;overflow:visible}
+  #receiptModal .no-print{display:none}
+}

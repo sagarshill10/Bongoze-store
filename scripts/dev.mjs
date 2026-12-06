@@ -36,7 +36,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const { ensureSchema } = await import('../lib/db.js');
 await ensureSchema();
 
-const API_NAMES = ['storefront', 'product', 'auth', 'orders', 'admin'];
+const API_NAMES = ['storefront', 'product', 'auth', 'orders', 'admin', 'chat', 'reviews'];
 const handlerCache = new Map();
 
 async function loadHandler(name) {

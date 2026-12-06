@@ -8,14 +8,30 @@ CREATE TABLE IF NOT EXISTS settings (
   hotline TEXT NOT NULL DEFAULT '',
   support_email TEXT NOT NULL DEFAULT '',
   whatsapp TEXT NOT NULL DEFAULT '',
+  logo_url TEXT NOT NULL DEFAULT '',
+  favicon_url TEXT NOT NULL DEFAULT '',
   pay_bkash TEXT NOT NULL DEFAULT '',
   pay_nagad TEXT NOT NULL DEFAULT '',
   pay_rocket TEXT NOT NULL DEFAULT '',
   pay_note TEXT NOT NULL DEFAULT '',
   marquee TEXT NOT NULL DEFAULT '[]',
+  faq TEXT NOT NULL DEFAULT '[]',
   tracking TEXT NOT NULL DEFAULT '{}'
 );
 INSERT OR IGNORE INTO settings (id) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL DEFAULT 'percent',
+  value INTEGER NOT NULL DEFAULT 0,
+  min_total INTEGER NOT NULL DEFAULT 0,
+  max_uses INTEGER NOT NULL DEFAULT 0,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  expires_at TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS admins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,6 +72,8 @@ CREATE TABLE IF NOT EXISTS products (
   description TEXT NOT NULL DEFAULT '',
   sample_url TEXT NOT NULL DEFAULT '',
   sample_name TEXT NOT NULL DEFAULT '',
+  delivery_url TEXT NOT NULL DEFAULT '',
+  delivery_note TEXT NOT NULL DEFAULT '',
   rating REAL NOT NULL DEFAULT 0,
   sold INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1,
@@ -82,6 +100,17 @@ CREATE TABLE IF NOT EXISTS banners (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  customer_id INTEGER NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  rating INTEGER NOT NULL,
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (product_id, customer_id)
+);
+
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_no TEXT UNIQUE,
@@ -91,6 +120,8 @@ CREATE TABLE IF NOT EXISTS orders (
   email TEXT NOT NULL DEFAULT '',
   items TEXT NOT NULL DEFAULT '[]',
   total INTEGER NOT NULL,
+  coupon_code TEXT NOT NULL DEFAULT '',
+  discount INTEGER NOT NULL DEFAULT 0,
   method TEXT NOT NULL,
   sender_number TEXT NOT NULL,
   trx_id TEXT NOT NULL,
